@@ -4,7 +4,9 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ClipboardList,
   Copy,
+  Download,
   Eye,
   FileText,
   FolderTree,
@@ -20,8 +22,10 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  buildHandoverDocs,
   buildInitialSpecialists,
   buildPackFiles,
+  buildReportMarkdown,
   buildValidationIssues,
   DEMO_REPOS,
   EXTRA_REPO,
@@ -92,6 +96,8 @@ const badgeBase: React.CSSProperties = {
   fontWeight: 600,
   lineHeight: 1.4,
 };
+
+const spinningStyle: React.CSSProperties = { animation: "spin 0.7s linear infinite" };
 
 function StepRail({ step }: { step: TeamPackStep }) {
   const activeIdx = STEPS.indexOf(step);
@@ -186,6 +192,7 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
   const [installMode, setInstallMode] = useState<"workspace-root" | "per-repo" | "user-level">(
     "workspace-root",
   );
+  const [reportPreviewOpen, setReportPreviewOpen] = useState(false);
 
   const selectedRepos = repos.filter((r) => selectedRepoIds.includes(r.id));
 
@@ -411,7 +418,7 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
             <RefreshCw
               size={16}
               color="var(--accent)"
-              className={analysis.running ? "spinning" : undefined}
+              style={analysis.running ? spinningStyle : undefined}
             />
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
               {analysis.done ? "Analysis complete" : analysis.running ? "Scanning repositories…" : "Ready to scan"}
@@ -463,7 +470,7 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
                 {analysis.done ? (
                   <CheckCircle2 size={14} color="var(--success)" />
                 ) : (
-                  <RefreshCw size={14} className="spinning" color="var(--accent)" />
+                  <RefreshCw size={14} style={spinningStyle} color="var(--accent)" />
                 )}
                 <span style={{ fontWeight: 600, fontSize: 12, color: "var(--text-primary)" }}>{repo.name}</span>
                 <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
@@ -538,6 +545,14 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
             </div>
 
             <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                className="btn secondary"
+                style={{ fontSize: 12 }}
+                onClick={() => setReportPreviewOpen(true)}
+              >
+                <Download size={13} /> Export report
+              </button>
               <button
                 type="button"
                 className="btn secondary"
@@ -963,6 +978,37 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
                 </div>
 
                 <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
+                  Handover documents
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
+                  {buildHandoverDocs(selectedAgent.id, selectedAgent.name).map((doc) => (
+                    <div
+                      key={doc.name}
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 8,
+                        fontSize: 11.5,
+                        padding: "6px 8px",
+                        borderRadius: "var(--radius)",
+                        background: "var(--surface-alt)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <ClipboardList size={12} style={{ flexShrink: 0, marginTop: 2, color: "var(--accent)" }} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--text-primary)" }}>
+                          {doc.name}
+                        </div>
+                        <div style={{ color: "var(--text-secondary)", marginTop: 1 }}>
+                          {doc.purpose} <span style={{ opacity: 0.75 }}>· written by {doc.writer}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
                   Handoff contract
                 </div>
                 <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.6 }}>
@@ -1115,6 +1161,68 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
                 }
               >
                 <Play size={14} /> Install team pack
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Report export preview modal */}
+      {reportPreviewOpen && (
+        <div
+          className="dialog-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setReportPreviewOpen(false);
+          }}
+        >
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="PROJECT_INTELLIGENCE_REPORT.md"
+            style={{ width: 720, maxWidth: "92vw", display: "flex", flexDirection: "column", maxHeight: "80vh" }}
+          >
+            <div className="dialog-header">
+              <h2 className="dialog-title" style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
+                PROJECT_INTELLIGENCE_REPORT.md
+              </h2>
+              <button className="collapse-btn" aria-label="Close report preview" onClick={() => setReportPreviewOpen(false)}>
+                <X size={14} />
+              </button>
+            </div>
+            <div className="dialog-body" style={{ overflow: "auto" }}>
+              <pre
+                style={{
+                  margin: 0,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 11.5,
+                  lineHeight: 1.6,
+                  color: "var(--text-primary)",
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                }}
+              >
+                {buildReportMarkdown(selectedRepos, visibleFindings, projectRules)}
+              </pre>
+            </div>
+            <div className="dialog-footer">
+              <span style={{ fontSize: 11, color: "var(--text-secondary)", marginRight: "auto" }}>
+                Exports the visible findings for the selected repos, with your edits and rules.
+              </span>
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  const text = buildReportMarkdown(selectedRepos, visibleFindings, projectRules);
+                  void navigator.clipboard?.writeText(text).then(
+                    () => onToast?.("Report markdown copied to clipboard.", "success"),
+                    () => onToast?.("Could not copy — select the text in the preview instead.", "warning"),
+                  );
+                }}
+              >
+                <Copy size={13} /> Copy markdown
+              </button>
+              <button className="btn primary" onClick={() => setReportPreviewOpen(false)}>
+                Done
               </button>
             </div>
           </div>
