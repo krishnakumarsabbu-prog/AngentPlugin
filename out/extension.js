@@ -2122,37 +2122,35 @@ var bastionAgent = {
   createdAt: iso("2026-10-22T09:00:00Z"),
   updatedAt: iso("2026-10-22T10:00:00Z")
 };
-var ponytailSkill = {
-  id: "ponytail",
-  name: "Engineering Discipline",
+var codeSculptSkill = {
+  id: "codesculpt",
+  name: "CodeSculpt",
   description: "Controls code quality, complexity, maintainability, and implementation discipline.",
   version: "1.0.0",
   category: "Engineering Discipline & Token Optimization",
-  tags: ["ponytail", "engineering-discipline", "code-review", "token-optimization", "minimalism", "copilot-skill"],
-  author: "AgentForge Engineering (adapted from DietrichGebert/ponytail)",
-  frontmatter: "name: ponytail\nversion: 1.0.0\ndescription: Controls code quality, complexity, maintainability, and implementation discipline.\nauthor: AgentForge Engineering (adapted from DietrichGebert/ponytail)\ncategory: Engineering Discipline & Token Optimization\ntags: [ponytail, engineering-discipline, code-review, token-optimization, minimalism, copilot-skill]\ncompatibility: [copilot, claude, openai]\nrequirements: AgentForge v0.1.0+ Workspace\nlicense: Apache-2.0 / MIT Dual License (AgentForge Enterprise)",
+  tags: ["codesculpt", "engineering-discipline", "code-review", "token-optimization", "minimalism", "copilot-skill"],
+  author: "AgentForge Engineering",
+  frontmatter: "name: codesculpt\nversion: 1.0.0\ndescription: Controls code quality, complexity, maintainability, and implementation discipline.\nauthor: AgentForge Engineering\ncategory: Engineering Discipline & Token Optimization\ntags: [codesculpt, engineering-discipline, code-review, token-optimization, minimalism, copilot-skill]\ncompatibility: [copilot, claude, openai]\nrequirements: AgentForge v0.1.0+ Workspace",
   otherTargets: [],
-  requiredTools: ["ponytail_review", "ponytail_audit", "ponytail_debt", "ponytail_gain"],
+  requiredTools: ["codesculpt_review", "codesculpt_audit", "codesculpt_debt", "codesculpt_gain"],
   permissions: ["filesystem:read"],
   changelog: "1.0.0 \u2014 Enterprise release with engineering decision ladder, review, audit, debt, and gain modes.",
   requirements: "AgentForge v0.1.0+ Workspace",
-  instructions: "Apply Ponytail engineering discipline before writing or modifying code:\n1. Decision Ladder: Walk the 8-rung ladder \u2014 need to exist? already supported? reuse existing? stdlib? platform? existing dependency? smaller implementation? only then new code.\n2. Repository Inspection: Understand affected files, trace callers and dependencies, identify related tests, identify backward compatibility risks.\n3. Quality Guardrails: Never sacrifice security, input validation, error handling, data integrity, accessibility, correctness, or regression tests.\n4. Review Mode: Review the current diff for bugs, complexity, security, missing tests, and performance \u2014 prioritize by severity.\n5. Audit Mode: Audit the repository for unnecessary abstractions, duplication, risky logic, unused code, and maintainability problems.\n6. Debt Tracking: Record deferred shortcuts with compromise, reason, risk, remediation, and priority.\n7. Gain Reporting: Report lines added/modified/deleted, reused implementations, dependencies, tests, and token consumption \u2014 never fabricate metrics.\nOperating modes: LITE, FULL (default), ULTRA (strictest minimalism), OFF (disable Ponytail only, not security policies).",
+  instructions: "Apply CodeSculpt engineering discipline before writing or modifying code:\n1. Decision Ladder: Walk the 8-rung ladder \u2014 need to exist? already supported? reuse existing? stdlib? platform? existing dependency? smaller implementation? only then new code.\n2. Repository Inspection: Understand affected files, trace callers and dependencies, identify related tests, identify backward compatibility risks.\n3. Quality Guardrails: Never sacrifice security, input validation, error handling, data integrity, accessibility, correctness, or regression tests.\n4. Review Mode: Review the current diff for bugs, complexity, security, missing tests, and performance \u2014 prioritize by severity.\n5. Audit Mode: Audit the repository for unnecessary abstractions, duplication, risky logic, unused code, and maintainability problems.\n6. Debt Tracking: Record deferred shortcuts with compromise, reason, risk, remediation, and priority.\n7. Gain Reporting: Report lines added/modified/deleted, reused implementations, dependencies, tests, and token consumption \u2014 never fabricate metrics.\nOperating modes: LITE, FULL (default), ULTRA (strictest minimalism), OFF (disable CodeSculpt only, not security policies).",
   resources: [
-    { id: "res-ponytail-skill", name: "SKILL.md", kind: "reference", description: "Master Ponytail entrypoint, decision ladder, and operating modes." },
-    { id: "res-ponytail-decision", name: "references/decision-ladder.md", kind: "reference", description: "Detailed 8-rung engineering decision ladder with examples." },
-    { id: "res-ponytail-quality", name: "references/engineering-quality.md", kind: "reference", description: "Non-negotiable quality guardrails: security, validation, errors, data, accessibility, correctness, tests." },
-    { id: "res-ponytail-review", name: "references/review-methodology.md", kind: "reference", description: "Diff review methodology: bugs, complexity, security, missing tests, performance, maintainability." },
-    { id: "res-ponytail-audit", name: "references/audit-methodology.md", kind: "reference", description: "Repository audit methodology: abstractions, duplication, risky logic, unused code, maintainability." },
-    { id: "res-ponytail-debt", name: "references/debt-management.md", kind: "reference", description: "Technical debt tracking format, lifecycle, and integration with review and audit." },
-    { id: "res-cmd-review", name: "commands/review.md", kind: "reference", description: "Ponytail review command \u2014 diff review with prioritized findings." },
-    { id: "res-cmd-audit", name: "commands/audit.md", kind: "reference", description: "Ponytail audit command \u2014 repository-wide structural audit." },
-    { id: "res-cmd-debt", name: "commands/debt.md", kind: "reference", description: "Ponytail debt command \u2014 track and report technical debt." },
-    { id: "res-cmd-gain", name: "commands/gain.md", kind: "reference", description: "Ponytail gain command \u2014 report engineering gain metrics." },
-    { id: "res-adapt-claude", name: "adapters/claude.md", kind: "reference", description: "Claude Code adapter for Ponytail." },
-    { id: "res-adapt-copilot", name: "adapters/copilot.md", kind: "reference", description: "GitHub Copilot adapter for Ponytail." },
-    { id: "res-adapt-generic", name: "adapters/generic-agent.md", kind: "reference", description: "Generic agent adapter for Ponytail." },
-    { id: "res-ponytail-license", name: "LICENSE", kind: "reference", description: "Dual license: Apache-2.0 / MIT (AgentForge Enterprise, adapted from DietrichGebert/ponytail)." },
-    { id: "res-ponytail-license-md", name: "license.md", kind: "reference", description: "AgentForge Enterprise dual license terms (Apache-2.0 / MIT)." }
+    { id: "res-codesculpt-skill", name: "SKILL.md", kind: "reference", description: "Master CodeSculpt entrypoint, decision ladder, and operating modes." },
+    { id: "res-codesculpt-decision", name: "references/decision-ladder.md", kind: "reference", description: "Detailed 8-rung engineering decision ladder with examples." },
+    { id: "res-codesculpt-quality", name: "references/engineering-quality.md", kind: "reference", description: "Non-negotiable quality guardrails: security, validation, errors, data, accessibility, correctness, tests." },
+    { id: "res-codesculpt-review", name: "references/review-methodology.md", kind: "reference", description: "Diff review methodology: bugs, complexity, security, missing tests, performance, maintainability." },
+    { id: "res-codesculpt-audit", name: "references/audit-methodology.md", kind: "reference", description: "Repository audit methodology: abstractions, duplication, risky logic, unused code, maintainability." },
+    { id: "res-codesculpt-debt", name: "references/debt-management.md", kind: "reference", description: "Technical debt tracking format, lifecycle, and integration with review and audit." },
+    { id: "res-cmd-review", name: "commands/review.md", kind: "reference", description: "CodeSculpt review command \u2014 diff review with prioritized findings." },
+    { id: "res-cmd-audit", name: "commands/audit.md", kind: "reference", description: "CodeSculpt audit command \u2014 repository-wide structural audit." },
+    { id: "res-cmd-debt", name: "commands/debt.md", kind: "reference", description: "CodeSculpt debt command \u2014 track and report technical debt." },
+    { id: "res-cmd-gain", name: "commands/gain.md", kind: "reference", description: "CodeSculpt gain command \u2014 report engineering gain metrics." },
+    { id: "res-adapt-claude", name: "adapters/claude.md", kind: "reference", description: "Claude Code adapter for CodeSculpt." },
+    { id: "res-adapt-copilot", name: "adapters/copilot.md", kind: "reference", description: "GitHub Copilot adapter for CodeSculpt." },
+    { id: "res-adapt-generic", name: "adapters/generic-agent.md", kind: "reference", description: "Generic agent adapter for CodeSculpt." }
   ],
   compatibility: ["copilot", "claude", "openai"],
   status: "Ready",
@@ -2160,14 +2158,14 @@ var ponytailSkill = {
   createdAt: iso("2026-11-08T10:00:00Z"),
   updatedAt: iso("2026-11-08T10:00:00Z")
 };
-var ponytailAgent = {
-  id: "ponytail",
-  name: "Engineering Discipline",
+var codeSculptAgent = {
+  id: "codesculpt",
+  name: "CodeSculpt",
   description: "Controls code quality, complexity, maintainability, and implementation discipline.",
   category: "Engineering Discipline",
   role: "Senior Engineering Discipline Agent",
   objective: "Controls code quality, complexity, maintainability, and implementation discipline.",
-  instructions: "When invoked as @ponytail or active in Copilot/Claude/AgentForge:\n1. Decision Ladder: Before writing code, walk the 8-rung ladder (need to exist \u2192 already supported \u2192 reuse \u2192 stdlib \u2192 platform \u2192 existing dependency \u2192 smaller implementation \u2192 new code).\n2. Inspect: Understand affected files, trace callers, identify tests, assess backward compatibility.\n3. Guardrails: Never sacrifice security, input validation, error handling, data integrity, accessibility, correctness, or regression tests.\n4. Review: On /ponytail-review, review the current diff for bugs, complexity, security, missing tests, and performance \u2014 prioritize by severity (BLOCKING/WARNING/NIT).\n5. Audit: On /ponytail-audit, audit the repository for unnecessary abstractions, duplication, risky logic, unused code, and maintainability.\n6. Debt: On /ponytail-debt, track deferred shortcuts with compromise, reason, risk, remediation, and priority.\n7. Gain: On /ponytail-gain, report lines added/modified/deleted, reused implementations, dependencies, tests, and token consumption \u2014 never fabricate metrics.",
+  instructions: "When invoked as @codesculpt or active in Copilot/Claude/AgentForge:\n1. Decision Ladder: Before writing code, walk the 8-rung ladder (need to exist \u2192 already supported \u2192 reuse \u2192 stdlib \u2192 platform \u2192 existing dependency \u2192 smaller implementation \u2192 new code).\n2. Inspect: Understand affected files, trace callers, identify tests, assess backward compatibility.\n3. Guardrails: Never sacrifice security, input validation, error handling, data integrity, accessibility, correctness, or regression tests.\n4. Review: On /codesculpt-review, review the current diff for bugs, complexity, security, missing tests, and performance \u2014 prioritize by severity (BLOCKING/WARNING/NIT).\n5. Audit: On /codesculpt-audit, audit the repository for unnecessary abstractions, duplication, risky logic, unused code, and maintainability.\n6. Debt: On /codesculpt-debt, track deferred shortcuts with compromise, reason, risk, remediation, and priority.\n7. Gain: On /codesculpt-gain, report lines added/modified/deleted, reused implementations, dependencies, tests, and token consumption \u2014 never fabricate metrics.",
   scope: "Code inspection, reuse analysis, diff review, repository audit, technical debt tracking, and engineering gain reporting.",
   outOfScope: "Modifying code without first inspecting existing implementations. Adding dependencies without justification. Removing security validation or tests.",
   operatingPrinciples: [
@@ -2177,32 +2175,32 @@ var ponytailAgent = {
     "Never fabricate token savings, test counts, or execution metrics.",
     "Treat temporary workarounds as debt \u2014 record them, do not let them become permanent."
   ],
-  assignedSkillIds: ["ponytail"],
+  assignedSkillIds: ["codesculpt"],
   toolDefinitions: [
     {
-      id: "tool-ponytail-review",
-      name: "ponytail_review",
+      id: "tool-codesculpt-review",
+      name: "codesculpt_review",
       description: "Reviews the current diff for bugs, complexity, security, missing tests, and performance issues.",
       purpose: "Produce a prioritized findings report for the current changeset.",
       availability: "on-demand"
     },
     {
-      id: "tool-ponytail-audit",
-      name: "ponytail_audit",
+      id: "tool-codesculpt-audit",
+      name: "codesculpt_audit",
       description: "Audits the repository for unnecessary abstractions, duplication, risky logic, unused code, and maintainability.",
       purpose: "Produce an actionable repository audit report.",
       availability: "on-demand"
     },
     {
-      id: "tool-ponytail-debt",
-      name: "ponytail_debt",
+      id: "tool-codesculpt-debt",
+      name: "codesculpt_debt",
       description: "Tracks technical debt \u2014 records deferred shortcuts, compromises, risks, and remediation plans.",
       purpose: "Maintain a technical debt register and prevent workarounds from becoming permanent.",
       availability: "on-demand"
     },
     {
-      id: "tool-ponytail-gain",
-      name: "ponytail_gain",
+      id: "tool-codesculpt-gain",
+      name: "codesculpt_gain",
       description: "Reports engineering gain \u2014 lines added/modified/deleted, reused implementations, tests, token consumption.",
       purpose: "Measure engineering productivity without fabricating metrics.",
       availability: "on-demand"
@@ -2222,7 +2220,7 @@ var ponytailAgent = {
   inputSchema: {
     type: "object",
     properties: {
-      task: { type: "string", enum: ["review", "audit", "debt", "gain", "discipline"], description: "Ponytail task to execute." },
+      task: { type: "string", enum: ["review", "audit", "debt", "gain", "discipline"], description: "CodeSculpt task to execute." },
       ref: { type: "string", description: "Git ref for review (e.g., main, HEAD~3)." },
       operatingMode: { type: "string", enum: ["LITE", "FULL", "ULTRA", "OFF"] }
     },
@@ -4002,17 +4000,17 @@ var LocalRepository = class {
     } else {
       migrated.agents.push({ ...bastionAgent });
     }
-    const existingPonytailSkillIdx = (migrated.skills || []).findIndex((s) => s.id === ponytailSkill.id);
-    if (existingPonytailSkillIdx >= 0) {
-      migrated.skills[existingPonytailSkillIdx] = { ...ponytailSkill };
+    const existingCodeSculptSkillIdx = (migrated.skills || []).findIndex((s) => s.id === codeSculptSkill.id);
+    if (existingCodeSculptSkillIdx >= 0) {
+      migrated.skills[existingCodeSculptSkillIdx] = { ...codeSculptSkill };
     } else {
-      migrated.skills.push({ ...ponytailSkill });
+      migrated.skills.push({ ...codeSculptSkill });
     }
-    const existingPonytailAgentIdx = (migrated.agents || []).findIndex((a) => a.id === ponytailAgent.id);
-    if (existingPonytailAgentIdx >= 0) {
-      migrated.agents[existingPonytailAgentIdx] = { ...ponytailAgent };
+    const existingCodeSculptAgentIdx = (migrated.agents || []).findIndex((a) => a.id === codeSculptAgent.id);
+    if (existingCodeSculptAgentIdx >= 0) {
+      migrated.agents[existingCodeSculptAgentIdx] = { ...codeSculptAgent };
     } else {
-      migrated.agents.push({ ...ponytailAgent });
+      migrated.agents.push({ ...codeSculptAgent });
     }
     const existingGraphifySkillIdx = (migrated.skills || []).findIndex((s) => s.id === graphifySkill.id);
     if (existingGraphifySkillIdx >= 0) {
@@ -4057,8 +4055,8 @@ var LocalRepository = class {
     const seeded = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       settings: { ...DEFAULT_SETTINGS },
-      skills: [{ ...enterpriseSecurityAuditSkill }, { ...anvilSkill }, { ...talonSkill }, { ...sentryCodeReviewSkill }, { ...agenticSecurityScannerSkill }, { ...sentinelSkill }, { ...bastionSkill }, { ...ponytailSkill }, { ...graphifySkill }, { ...securityArchitectureReviewSkill }, { ...stackDiagramSkill }],
-      agents: [{ ...enterpriseSecurityAuditorAgent }, { ...anvilAgent }, { ...talonAgent }, { ...sentryCodeReviewAgent }, { ...agenticSecurityScannerAgent }, { ...sentinelAgent }, { ...bastionAgent }, { ...ponytailAgent }, { ...graphifyAgent }, { ...securityArchitectureReviewAgent }, { ...stackDiagramAgent }],
+      skills: [{ ...enterpriseSecurityAuditSkill }, { ...anvilSkill }, { ...talonSkill }, { ...sentryCodeReviewSkill }, { ...agenticSecurityScannerSkill }, { ...sentinelSkill }, { ...bastionSkill }, { ...codeSculptSkill }, { ...graphifySkill }, { ...securityArchitectureReviewSkill }, { ...stackDiagramSkill }],
+      agents: [{ ...enterpriseSecurityAuditorAgent }, { ...anvilAgent }, { ...talonAgent }, { ...sentryCodeReviewAgent }, { ...agenticSecurityScannerAgent }, { ...sentinelAgent }, { ...bastionAgent }, { ...codeSculptAgent }, { ...graphifyAgent }, { ...securityArchitectureReviewAgent }, { ...stackDiagramAgent }],
       workflows: [],
       executions: [],
       history: migrated.history
@@ -4091,21 +4089,21 @@ var LocalRepository = class {
         const diskSnapshot = {
           ...snapshot,
           skills: snapshot.skills.filter(
-            (s) => s.id !== enterpriseSecurityAuditSkill.id && s.id !== anvilSkill.id && s.id !== talonSkill.id && s.id !== sentryCodeReviewSkill.id && s.id !== agenticSecurityScannerSkill.id && s.id !== sentinelSkill.id && s.id !== bastionSkill.id && s.id !== ponytailSkill.id && s.id !== graphifySkill.id && s.id !== securityArchitectureReviewSkill.id && s.id !== stackDiagramSkill.id
+            (s) => s.id !== enterpriseSecurityAuditSkill.id && s.id !== anvilSkill.id && s.id !== talonSkill.id && s.id !== sentryCodeReviewSkill.id && s.id !== agenticSecurityScannerSkill.id && s.id !== sentinelSkill.id && s.id !== bastionSkill.id && s.id !== codeSculptSkill.id && s.id !== graphifySkill.id && s.id !== securityArchitectureReviewSkill.id && s.id !== stackDiagramSkill.id
           ),
           agents: snapshot.agents.filter(
-            (a) => a.id !== enterpriseSecurityAuditorAgent.id && a.id !== anvilAgent.id && a.id !== talonAgent.id && a.id !== sentryCodeReviewAgent.id && a.id !== agenticSecurityScannerAgent.id && a.id !== sentinelAgent.id && a.id !== bastionAgent.id && a.id !== ponytailAgent.id && a.id !== graphifyAgent.id && a.id !== securityArchitectureReviewAgent.id && a.id !== stackDiagramAgent.id
+            (a) => a.id !== enterpriseSecurityAuditorAgent.id && a.id !== anvilAgent.id && a.id !== talonAgent.id && a.id !== sentryCodeReviewAgent.id && a.id !== agenticSecurityScannerAgent.id && a.id !== sentinelAgent.id && a.id !== bastionAgent.id && a.id !== codeSculptAgent.id && a.id !== graphifyAgent.id && a.id !== securityArchitectureReviewAgent.id && a.id !== stackDiagramAgent.id
           )
         };
         const workspaceFile = path2.join(workspaceDir, "state.json");
         fs2.writeFileSync(workspaceFile, serializeJson(diskSnapshot), "utf8");
         for (const s of snapshot.skills) {
-          if (s.id === enterpriseSecurityAuditSkill.id || s.id === anvilSkill.id || s.id === talonSkill.id || s.id === sentryCodeReviewSkill.id || s.id === agenticSecurityScannerSkill.id || s.id === sentinelSkill.id || s.id === bastionSkill.id || s.id === ponytailSkill.id || s.id === graphifySkill.id || s.id === securityArchitectureReviewSkill.id || s.id === stackDiagramSkill.id)
+          if (s.id === enterpriseSecurityAuditSkill.id || s.id === anvilSkill.id || s.id === talonSkill.id || s.id === sentryCodeReviewSkill.id || s.id === agenticSecurityScannerSkill.id || s.id === sentinelSkill.id || s.id === bastionSkill.id || s.id === codeSculptSkill.id || s.id === graphifySkill.id || s.id === securityArchitectureReviewSkill.id || s.id === stackDiagramSkill.id)
             continue;
           fs2.writeFileSync(path2.join(skillsDir, `${s.id}.json`), serializeJson(s), "utf8");
         }
         for (const a of snapshot.agents) {
-          if (a.id === enterpriseSecurityAuditorAgent.id || a.id === anvilAgent.id || a.id === talonAgent.id || a.id === sentryCodeReviewAgent.id || a.id === agenticSecurityScannerAgent.id || a.id === sentinelAgent.id || a.id === bastionAgent.id || a.id === ponytailAgent.id || a.id === graphifyAgent.id || a.id === securityArchitectureReviewAgent.id || a.id === stackDiagramAgent.id)
+          if (a.id === enterpriseSecurityAuditorAgent.id || a.id === anvilAgent.id || a.id === talonAgent.id || a.id === sentryCodeReviewAgent.id || a.id === agenticSecurityScannerAgent.id || a.id === sentinelAgent.id || a.id === bastionAgent.id || a.id === codeSculptAgent.id || a.id === graphifyAgent.id || a.id === securityArchitectureReviewAgent.id || a.id === stackDiagramAgent.id)
             continue;
           fs2.writeFileSync(path2.join(agentsDir, `${a.id}.json`), serializeJson(a), "utf8");
         }
@@ -4130,7 +4128,7 @@ var LocalRepository = class {
   }
   async list() {
     return this.state.skills.map(
-      (s) => s.id === enterpriseSecurityAuditSkill.id ? { ...enterpriseSecurityAuditSkill } : s.id === anvilSkill.id ? { ...anvilSkill } : s.id === talonSkill.id ? { ...talonSkill } : s.id === sentryCodeReviewSkill.id ? { ...sentryCodeReviewSkill } : s.id === agenticSecurityScannerSkill.id ? { ...agenticSecurityScannerSkill } : s.id === sentinelSkill.id ? { ...sentinelSkill } : s.id === bastionSkill.id ? { ...bastionSkill } : s.id === ponytailSkill.id ? { ...ponytailSkill } : s.id === graphifySkill.id ? { ...graphifySkill } : s.id === securityArchitectureReviewSkill.id ? { ...securityArchitectureReviewSkill } : s.id === stackDiagramSkill.id ? { ...stackDiagramSkill } : s
+      (s) => s.id === enterpriseSecurityAuditSkill.id ? { ...enterpriseSecurityAuditSkill } : s.id === anvilSkill.id ? { ...anvilSkill } : s.id === talonSkill.id ? { ...talonSkill } : s.id === sentryCodeReviewSkill.id ? { ...sentryCodeReviewSkill } : s.id === agenticSecurityScannerSkill.id ? { ...agenticSecurityScannerSkill } : s.id === sentinelSkill.id ? { ...sentinelSkill } : s.id === bastionSkill.id ? { ...bastionSkill } : s.id === codeSculptSkill.id ? { ...codeSculptSkill } : s.id === graphifySkill.id ? { ...graphifySkill } : s.id === securityArchitectureReviewSkill.id ? { ...securityArchitectureReviewSkill } : s.id === stackDiagramSkill.id ? { ...stackDiagramSkill } : s
     );
   }
   async summaries() {
@@ -4170,8 +4168,8 @@ var LocalRepository = class {
     if (id === bastionSkill.id) {
       return { ...bastionSkill };
     }
-    if (id === ponytailSkill.id) {
-      return { ...ponytailSkill };
+    if (id === codeSculptSkill.id) {
+      return { ...codeSculptSkill };
     }
     if (id === graphifySkill.id) {
       return { ...graphifySkill };
@@ -4326,7 +4324,7 @@ var LocalRepository = class {
   async listAgents() {
     const list = await this.agentRepo.list();
     return list.map(
-      (a) => a.id === enterpriseSecurityAuditorAgent.id ? { ...enterpriseSecurityAuditorAgent } : a.id === anvilAgent.id ? { ...anvilAgent } : a.id === talonAgent.id ? { ...talonAgent } : a.id === sentryCodeReviewAgent.id ? { ...sentryCodeReviewAgent } : a.id === agenticSecurityScannerAgent.id ? { ...agenticSecurityScannerAgent } : a.id === sentinelAgent.id ? { ...sentinelAgent } : a.id === bastionAgent.id ? { ...bastionAgent } : a.id === ponytailAgent.id ? { ...ponytailAgent } : a.id === graphifyAgent.id ? { ...graphifyAgent } : a.id === securityArchitectureReviewAgent.id ? { ...securityArchitectureReviewAgent } : a.id === stackDiagramAgent.id ? { ...stackDiagramAgent } : a
+      (a) => a.id === enterpriseSecurityAuditorAgent.id ? { ...enterpriseSecurityAuditorAgent } : a.id === anvilAgent.id ? { ...anvilAgent } : a.id === talonAgent.id ? { ...talonAgent } : a.id === sentryCodeReviewAgent.id ? { ...sentryCodeReviewAgent } : a.id === agenticSecurityScannerAgent.id ? { ...agenticSecurityScannerAgent } : a.id === sentinelAgent.id ? { ...sentinelAgent } : a.id === bastionAgent.id ? { ...bastionAgent } : a.id === codeSculptAgent.id ? { ...codeSculptAgent } : a.id === graphifyAgent.id ? { ...graphifyAgent } : a.id === securityArchitectureReviewAgent.id ? { ...securityArchitectureReviewAgent } : a.id === stackDiagramAgent.id ? { ...stackDiagramAgent } : a
     );
   }
   async getAgent(id) {
@@ -4351,8 +4349,8 @@ var LocalRepository = class {
     if (id === bastionAgent.id) {
       return { ...bastionAgent };
     }
-    if (id === ponytailAgent.id) {
-      return { ...ponytailAgent };
+    if (id === codeSculptAgent.id) {
+      return { ...codeSculptAgent };
     }
     if (id === graphifyAgent.id) {
       return { ...graphifyAgent };
@@ -9793,7 +9791,7 @@ function shouldActivate(assignment, prompt) {
 function matchesSkillPurpose(skillId, prompt) {
   const lower = prompt.toLowerCase();
   const purposeKeywords = {
-    ponytail: [
+    codesculpt: [
       "review",
       "audit",
       "debt",
@@ -9925,7 +9923,7 @@ ${truncateInstructions(skill.instructions, MAX_INSTRUCTION_LENGTH)}${toolList}`;
 };
 function inferDefaultActivationMode(skillId) {
   switch (skillId) {
-    case "ponytail":
+    case "codesculpt":
       return "always-on";
     case "graphify":
       return "task-triggered";
