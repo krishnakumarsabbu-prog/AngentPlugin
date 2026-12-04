@@ -21,16 +21,15 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { architectTeam, type DerivedSpecialist } from "./architect";
+import { GUARDRAILS, guardrailLibraryHash, GUARDRAIL_LIBRARY_VERSION } from "./guardrails";
+import { buildHandoverDocs, composePack } from "./packComposer";
+import { runQualityGate } from "./qualityGate";
 import {
-  buildHandoverDocs,
-  buildInitialSpecialists,
-  buildPackFiles,
   buildReportMarkdown,
-  buildValidationIssues,
   DEMO_REPOS,
   EXTRA_REPO,
   INITIAL_FINDINGS,
-  ORCHESTRATOR,
   PHASE_LABELS,
 } from "./sampleData";
 import type {
@@ -38,7 +37,6 @@ import type {
   PackFile,
   PlatformId,
   RepoSummary,
-  Specialist,
   TeamPackStep,
 } from "./types";
 
@@ -181,7 +179,7 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
   const [findings, setFindings] = useState<Finding[]>(INITIAL_FINDINGS);
   const [showLowConfidence, setShowLowConfidence] = useState(false);
   const [platform, setPlatform] = useState<PlatformId>("copilot");
-  const [specialists, setSpecialists] = useState<Specialist[]>(() => buildInitialSpecialists(DEMO_REPOS));
+  const [disabledAgentIds, setDisabledAgentIds] = useState<string[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [previewFile, setPreviewFile] = useState<PackFile | null>(null);
   const [projectRules, setProjectRules] = useState(
@@ -204,10 +202,35 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
     [findings, selectedRepoIds, showLowConfidence],
   );
 
-  const activeSpecialists = useMemo(() => specialists.filter((s) => s.enabled), [specialists]);
-  const packFiles = useMemo(() => buildPackFiles(platform, specialists), [platform, specialists]);
-  const validationIssues = useMemo(() => buildValidationIssues(specialists), [specialists]);
-  const installBlocked = validationIssues.some((i) => i.severity === "error");
+  // Real pipeline: approved findings -> derived team -> composed files -> quality gate.
+  const team = useMemo(
+    () => architectTeam(findings, repos, projectRules),
+    [findings, repos, projectRules],
+  );
+  const specialists: DerivedSpecialist[] = useMemo(
+    () =>
+      team.specialists.map((s) =>
+        s.roleId === "principal-reviewer"
+          ? s
+          : { ...s, enabled: s.enabled && !disabledAgentIds.includes(s.id) },
+      ),
+    [team, disabledAgentIds],
+  );
+  const effectiveTeam = useMemo(
+    () => ({ ...team, specialists }),
+    [team, specialists],
+  );
+  const packFiles = useMemo(
+    () => composePack(platform, effectiveTeam, selectedRepos, findings, projectRules, installMode),
+    [platform, effectiveTeam, selectedRepos, findings, projectRules, installMode],
+  );
+  const gate = useMemo(
+    () => runQualityGate(effectiveTeam, packFiles, findings),
+    [effectiveTeam, packFiles, findings],
+  );
+  const validationIssues = gate.issues;
+  const installBlocked = gate.blocking;
+  const activeSpecialists = specialists.filter((s) => s.enabled);
 
   const acceptedCount = findings.filter(
     (f) => f.status === "accepted" || f.status === "edited",
@@ -267,12 +290,8 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
   };
 
   const toggleSpecialist = (id: string) => {
-    setSpecialists((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        if (s.roleId === "principal-reviewer") return s;
-        return { ...s, enabled: !s.enabled };
-      }),
+    setDisabledAgentIds((prev) =>
+      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id],
     );
   };
 
@@ -300,8 +319,9 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
         <p style={{ margin: "8px 0 0", color: "var(--text-secondary)", fontSize: 13, lineHeight: 1.55 }}>
           Analyze one or more repositories, review an evidence-backed intelligence report, then generate
           and install an engineering team pack — an orchestrator plus specialists with skills and shared
-          context — for GitHub Copilot, Claude Code or Cursor. AgentForge designs and installs the team;
-          the target tool runs it.
+          context — for GitHub Copilot, Claude Code or Cursor. The roster below is derived from your
+          approved findings; guardrails are versioned and hash-checked; the quality gate blocks install
+          on any error.
         </p>
       </div>
 
@@ -854,8 +874,19 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
               >
                 <Sparkles size={16} />
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>{ORCHESTRATOR.name}</div>
-                  <div style={{ fontSize: 11, opacity: 0.9, maxWidth: 420 }}>{ORCHESTRATOR.mission}</div>
+                  {team.orchestrator ? (
+                    <>
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>{team.orchestrator.name}</div>
+                      <div style={{ fontSize: 11, opacity: 0.9, maxWidth: 420 }}>{team.orchestrator.mission}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>No orchestrator (small team)</div>
+                      <div style={{ fontSize: 11, opacity: 0.9, maxWidth: 420 }}>
+                        The roster is under the threshold; specialists run without an orchestrator.
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -909,10 +940,10 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
                       >
                         {s.mission}
                       </div>
-                      <div style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 11, color: "var(--text-secondary)" }}>
-                        <span>{s.skillCount} skills</span>
-                        <span>{s.toolCount} tools</span>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8, fontSize: 11, color: "var(--text-secondary)", flexWrap: "wrap" }}>
+                        <span>{s.tools.length} tools</span>
                         <span>{s.repoIds.length} repo{s.repoIds.length === 1 ? "" : "s"}</span>
+                        {s.provenance.length > 0 && <span>{s.provenance.length} findings</span>}
                       </div>
                     </button>
                   );
@@ -978,6 +1009,31 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
                 </div>
 
                 <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
+                  Provenance (findings that justify this role)
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
+                  {selectedAgent.provenance.length > 0 ? (
+                    selectedAgent.provenance.map((fid) => (
+                      <span
+                        key={fid}
+                        style={{
+                          ...badgeBase,
+                          fontFamily: "var(--font-mono)",
+                          background: "var(--surface-hover)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {fid}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                      Mandatory role (not finding-derived)
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ marginTop: 14, fontSize: 12, fontWeight: 700, color: "var(--text-primary)" }}>
                   Handover documents
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
@@ -1034,14 +1090,108 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
             )}
           </div>
 
+          {/* Guardrail library summary */}
+          <div style={cardStyle}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              <ShieldCheck size={16} color="var(--accent)" />
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Guardrail library</h3>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                {GUARDRAILS.length} rules · baseline for every agent; users add rules, never remove
+              </span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 6 }}>
+              {GUARDRAILS.map((g) => (
+                <div
+                  key={g.id}
+                  style={{
+                    fontSize: 11.5,
+                    padding: "8px 10px",
+                    borderRadius: "var(--radius)",
+                    border: "1px solid var(--border)",
+                    background: "var(--surface-alt)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+                    <span style={{ fontWeight: 700, color: "var(--text-primary)" }}>{g.name}</span>
+                    <span
+                      style={{
+                        ...badgeBase,
+                        background: g.enforcement === "hard" ? "#EFF6FF" : "var(--surface-hover)",
+                        color: g.enforcement === "hard" ? "#1D4ED8" : "var(--text-secondary)",
+                      }}
+                      title={g.hardNote ?? "Prompt-enforced only; the platform cannot structurally enforce this rule."}
+                    >
+                      {g.enforcement === "hard" ? "hard" : "soft"}
+                    </span>
+                    {g.roles && (
+                      <span style={{ fontSize: 10, color: "var(--text-secondary)" }}>· {g.roles.join(", ")}</span>
+                    )}
+                  </div>
+                  <div style={{ color: "var(--text-secondary)", lineHeight: 1.45 }}>{g.rule}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Validation + dry run */}
           <div style={cardStyle}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <ShieldCheck size={16} color="var(--success)" />
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Validation &amp; dry run</h3>
+              <ShieldCheck size={16} color={installBlocked ? "var(--error)" : "var(--success)"} />
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Quality gate &amp; dry run</h3>
+              <span
+                style={{
+                  ...badgeBase,
+                  background: installBlocked ? "#FEF2F2" : "#F0FDF4",
+                  color: installBlocked ? "#B91C1C" : "#15803D",
+                }}
+              >
+                {installBlocked ? "install blocked" : "gate passed"}
+              </span>
+              <span style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                {GUARDRAIL_LIBRARY_VERSION} · hash {gate.stats.guardrailHash}
+              </span>
+            </div>
+
+            {/* Adversarial simulations (labeled as such) */}
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: "var(--text-primary)" }}>
+                Adversarial scenarios (simulation, not proof)
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 6 }}>
+                {gate.adversarial.map((a) => (
+                  <div
+                    key={a.scenario}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: 8,
+                      fontSize: 11.5,
+                      padding: "7px 9px",
+                      borderRadius: "var(--radius)",
+                      border: `1px solid ${a.result === "pass" ? "var(--border)" : "#FECACA"}`,
+                      background: a.result === "pass" ? "var(--surface-alt)" : "#FEF2F2",
+                    }}
+                  >
+                    {a.result === "pass" ? (
+                      <CheckCircle2 size={13} color="var(--success)" style={{ flexShrink: 0, marginTop: 1 }} />
+                    ) : (
+                      <XCircle size={13} color="var(--error)" style={{ flexShrink: 0, marginTop: 1 }} />
+                    )}
+                    <span style={{ color: "var(--text-primary)", lineHeight: 1.45 }}>
+                      {a.scenario}
+                      <span style={{ color: "var(--text-secondary)" }}> — {a.expectation}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
+              {validationIssues.length === 0 && (
+                <div style={{ fontSize: 12, color: "var(--success)", display: "flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={14} /> All deterministic checks passed.
+                </div>
+              )}
               {validationIssues.map((issue, i) => (
                 <div
                   key={i}
