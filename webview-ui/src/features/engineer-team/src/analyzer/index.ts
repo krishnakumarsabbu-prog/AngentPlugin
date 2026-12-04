@@ -1,0 +1,25 @@
+// Public exports of the analyzer layer.
+export * from "./core/types";
+export { ANALYZER_VERSION } from "./core/types";
+export type { FsAdapter, DirEntry, FileStat } from "./fs/FsAdapter";
+export { MemoryFsAdapter } from "./fs/MemoryFsAdapter";
+export { NodeFsAdapter } from "./fs/NodeFsAdapter";
+export { BrowserFsAdapter } from "./fs/BrowserFsAdapter";
+export { Scanner, DEFAULT_CAPS } from "./core/Scanner";
+export type { ScannerCaps, IndexedFile, ScanResult, ScanOptions } from "./core/Scanner";
+export { Redactor } from "./core/Redactor";
+export { WorkerPool, yieldToMacrotask } from "./core/WorkerPool";
+export { ProgressTracker } from "./core/Progress";
+export type { ProgressEvent } from "./core/Progress";
+export { FactSink, stableFindingId } from "./core/Evidence";
+export { createHash } from "./core/Hash";
+export { normalizePath, joinPath, dirname, basename, extname, symlinkEscapesRoot, PathGuardError } from "./core/PathGuard";
+export type { Extractor, RepoContext, SharedCaches, FactSinkLike } from "./extractors/Extractor";
+export { EXTRACTORS, analyzeRepos, globMatch } from "./ParallelRepoAnalyzer";
+export type { AnalyzeRepoInput, AnalyzerOptions } from "./ParallelRepoAnalyzer";
+export { CrossRepoLinker } from "./linking/CrossRepoLinker";
+export type { InferenceProvider } from "./inference/InferenceProvider";
+export { NoneProvider, ExistingCopilotLlmAdapter } from "./inference/InferenceProvider";
+export { createSnapshot, diffSnapshots } from "./snapshot/AnalysisSnapshot";
+export type { SnapshotDiff } from "./snapshot/AnalysisSnapshot";
+export { mapFindings, mapRepos, buildAnalysisReportMarkdown } from "./mappers/toEngineerTeam";
