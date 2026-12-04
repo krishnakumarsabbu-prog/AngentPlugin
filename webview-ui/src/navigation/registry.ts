@@ -10,6 +10,7 @@ import {
   Package,
   ShieldCheck,
   UserCheck,
+  Users,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -83,6 +84,14 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
           "Input/output schemas",
           "Platform-specific exports",
         ],
+      },
+      {
+        id: "engineer-team",
+        label: "Engineer Team",
+        icon: Users,
+        group: "Engineering Studio",
+        description: "Analyze your repositories and generate an installable engineering team pack for Copilot, Claude Code or Cursor.",
+        future: [],
       },
       {
         id: "harness-pipeline",

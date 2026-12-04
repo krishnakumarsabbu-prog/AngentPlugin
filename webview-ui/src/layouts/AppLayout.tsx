@@ -18,6 +18,7 @@ import { GovernanceAuditPage } from "../features/governance/GovernanceAuditPage"
 import { PackageManagerPage } from "../features/packages/PackageManagerPage";
 import { PlatformIntegrationsPage } from "../features/integrations/PlatformIntegrationsPage";
 import { PersonaSkillStudioPage } from "../features/persona/PersonaSkillStudioPage";
+import { EngineerTeamPage } from "../features/engineer-team/EngineerTeamPage";
 import { ToastRegion, type ToastItem, type ToastTone } from "../components/ui/Toast";
 import { findNavItem, ALL_NAV_ITEMS } from "../navigation/registry";
 import { useTheme } from "../services/ThemeContext";
@@ -216,6 +217,8 @@ export function AppLayout({ route, onNavigate, dashboardData }: AppLayoutProps) 
               onAgentsChanged={handleAgentsChanged}
               onToast={pushToast}
             />
+          ) : item.id === "engineer-team" ? (
+            <EngineerTeamPage onToast={pushToast} />
           ) : item.id === "harness-pipeline" ? (
             <HarnessPipelinePage
               onToast={pushToast}
