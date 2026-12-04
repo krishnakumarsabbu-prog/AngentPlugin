@@ -2,7 +2,7 @@
 // FastAPI() instance, Express app.listen, Next.js app/pages dirs, Dockerfile CMD.
 import type { Extractor, RepoContext, FactSinkLike } from "./Extractor";
 import { lineRangeOf } from "./Extractor";
-import { parseAsync } from "@babel/parser";
+import { parse } from "@babel/parser";
 
 const JS_EXTS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
 
@@ -95,12 +95,11 @@ export class EntryPointExtractor implements Extractor {
 
       // JS/TS via Babel AST
       try {
-        const ast = parseAsync(raw, {
+        parse(raw, {
           sourceType: "unambiguous",
           plugins: ["typescript", "jsx"],
           errorRecovery: true,
         });
-        void (await ast);
       } catch {
         continue;
       }

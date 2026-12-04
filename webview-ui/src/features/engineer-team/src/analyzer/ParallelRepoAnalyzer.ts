@@ -8,11 +8,10 @@ import { WorkerPool } from "./core/WorkerPool";
 import { CrossRepoLinker } from "./linking/CrossRepoLinker";
 import type { FsAdapter } from "./fs/FsAdapter";
 import type {
-  AnalysisResult, RepoFacts, AnalyzerFinding, Warning, ManifestFacts,
+  AnalysisResult, RepoFacts, AnalyzerFinding, Warning, ManifestFacts, RepoCommands, FrameworkFacts,
 } from "./core/types";
 import { ANALYZER_VERSION } from "./core/types";
-import type { RepoContext, SharedCaches, Extractor } from "./extractors/Extractor";
-import { LanguageExtractor } from "./extractors/LanguageExtractor";
+import type { RepoContext, SharedCaches, Extractor } from "./extractors/Extractor";import { LanguageExtractor } from "./extractors/LanguageExtractor";
 import { ManifestExtractor } from "./extractors/ManifestExtractor";
 import { FrameworkExtractor } from "./extractors/FrameworkExtractor";
 import { CommandExtractor } from "./extractors/CommandExtractor";
@@ -65,6 +64,7 @@ function emptySharedCaches(): SharedCaches {
   return {
     packageJson: null,
     packageJsonPath: null,
+    manifests: [],
     parsedYaml: new Map(),
     parsedToml: new Map(),
     parsedXml: new Map(),
@@ -98,8 +98,8 @@ class ApiSurfaceWithFinalize implements Extractor {
   readonly weight = 3;
   private inner = new ApiSurfaceExtractor();
 
-  appliesTo(ctx: RepoContext): boolean {
-    return this.inner.appliesTo(ctx);
+  appliesTo(_ctx: RepoContext): boolean {
+    return this.inner.appliesTo();
   }
 
   async run(ctx: RepoContext, out: FactSink): Promise<void> {
@@ -127,8 +127,7 @@ export async function analyzeRepos(
 
   const findings: AnalyzerFinding[] = [];
   const repos: RepoFacts[] = [];
-  const commands: Record<string, RepoFacts extends never ? never : Record<string, unknown>> = {};
-  const commandsMap: Record<string, { build?: unknown; test?: unknown; lint?: unknown; run?: unknown; dev?: unknown; sources: unknown[] }> = {};
+  const commandsMap: Record<string, RepoCommands> = {};
 
   let filesScanned = 0;
   let filesSkipped = 0;
@@ -166,7 +165,7 @@ export async function analyzeRepos(
           bytesRead += maxBytes;
           return repo.fs.readText(path, maxBytes);
         },
-        glob: (pattern: string) => globMatch(index.files, pattern),
+        glob: (pattern: string) => globMatch(index.files, pattern) as typeof index.files,
         shared,
         signal,
         redactor,
@@ -209,10 +208,10 @@ export async function analyzeRepos(
         rootPath: repo.rootPath,
         isGit: index.files.some((f) => f.path === ".git/config" || f.path.startsWith(".git/")) || false,
         languages: shared.languages,
-        manifests: shared.manifests as ManifestFacts[],
-        frameworks: shared.frameworks,
+        manifests: shared.manifests,
+        frameworks: shared.frameworks as FrameworkFacts[],
         entryPoints: [],
-        moduleTree: shared.moduleTree,
+        moduleTree: [shared.moduleTree],
         layering: shared.layering,
         monorepoPackages: shared.monorepoPackages,
         serverRoutes: shared.serverRoutes,
@@ -233,7 +232,6 @@ export async function analyzeRepos(
       };
       repos.push(repoFacts);
       commandsMap[repo.repoId] = { sources: [] };
-      void commands;
     } catch (err) {
       if (!signal.aborted) {
         warnings.push({ repoId: repo.repoId, message: `Repo analysis failed: ${err instanceof Error ? err.message : String(err)}`, severity: "warning" });
@@ -278,7 +276,7 @@ export async function analyzeRepos(
     findings: findings.sort((a, b) => a.id.localeCompare(b.id)),
     crossRepoLinks: links,
     dependencyGraph: graph,
-    commands: commandsMap as AnalysisResult["commands"],
+    commands: commandsMap,
     warnings,
     stats: {
       filesScanned,

@@ -5,7 +5,9 @@ import type { Redactor } from "../core/Redactor";
 import type {
   AnalyzerEvidence,
   AnalyzerFinding,
+  AnalyzerFindingCategory,
   AnalyzerConfidence,
+  ManifestFacts,
   RepoFacts,
   RouteFacts,
   ApiClientCallFacts,
@@ -36,6 +38,7 @@ export interface RepoContext {
 export interface SharedCaches {
   packageJson: Record<string, unknown> | null;
   packageJsonPath: string | null;
+  manifests: ManifestFacts[];
   parsedYaml: Map<string, unknown>;
   parsedToml: Map<string, unknown>;
   parsedXml: Map<string, unknown>;
@@ -144,7 +147,7 @@ export async function readJsonc(ctx: RepoContext, path: string): Promise<Record<
   try {
     const { parse: parseJsonc, stripComments } = await import("jsonc-parser");
     const raw = await ctx.readText(path);
-    const errors: unknown[] = [];
+    const errors: import("jsonc-parser").ParseError[] = [];
     parsed = parseJsonc(stripComments(raw), errors, { allowTrailingComma: true }) as Record<string, unknown>;
     if (errors.length > 0) parsed = null;
   } catch {

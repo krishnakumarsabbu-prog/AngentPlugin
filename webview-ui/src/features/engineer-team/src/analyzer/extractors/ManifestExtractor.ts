@@ -219,8 +219,11 @@ export class ManifestExtractor implements Extractor {
       const pull = (obj: unknown, dev: boolean) => {
         if (Array.isArray(obj)) {
           for (const item of obj) {
-            if (typeof item === "string") deps.push({ name: item, dev });
-            else if (item && typeof item === "object") {
+            if (typeof item === "string") {
+              // PEP 508: "fastapi>=0.100" -> name "fastapi"
+              const name = item.split(/[<>=!~^;\s]/)[0].trim();
+              if (name) deps.push({ name, dev });
+            } else if (item && typeof item === "object") {
               const rec = item as Record<string, unknown>;
               if (typeof rec.name === "string") deps.push({ name: rec.name, dev });
             }
@@ -272,10 +275,10 @@ export class ManifestExtractor implements Extractor {
       if (inRequire && trimmed === ")") { inRequire = false; continue; }
       if (inRequire) {
         const parts = trimmed.split(/\s+/);
-        if (parts.length >= 2 && !trimmed.startsWith("//")) deps.push({ name: parts[0], version: parts[1] });
+        if (parts.length >= 2 && !trimmed.startsWith("//")) deps.push({ name: parts[0], version: parts[1], dev: false });
       } else if (trimmed.startsWith("require ")) {
         const parts = trimmed.split(/\s+/);
-        if (parts.length >= 3) deps.push({ name: parts[1], version: parts[2] });
+        if (parts.length >= 3) deps.push({ name: parts[1], version: parts[2], dev: false });
       }
     }
     const moduleMatch = raw.match(/^module\s+(\S+)/m);

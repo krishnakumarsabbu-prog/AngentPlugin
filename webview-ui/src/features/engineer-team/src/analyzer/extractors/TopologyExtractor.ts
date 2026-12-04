@@ -51,11 +51,13 @@ export class TopologyExtractor implements Extractor {
     sortTree(root);
     ctx.shared.moduleTree = root;
 
-    // Layering
+    // Layering: also count source-suffix segments like "App.tsx" as a components
+    // file so single-file frontends still surface the layer.
     const layers = new Set<string>();
     for (const { pattern, layer } of LAYER_NAMES) {
       if (ctx.files.some((f) => pattern.test(f.path))) layers.add(layer);
     }
+    if (ctx.files.some((f) => /(^|\/)App\.(tsx|jsx|vue|svelte)$/.test(f.path))) layers.add("components");
     ctx.shared.layering = [...layers].sort();
     if (layers.size > 0) {
       out.add({

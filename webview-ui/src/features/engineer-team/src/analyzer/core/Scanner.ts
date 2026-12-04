@@ -133,8 +133,7 @@ export class Scanner {
       gitignoreRules = null;
     }
 
-    const stack: { path: string; depth: number }[] = [{ path: "", depth: 0 }];
-    let binarySkipped = 0;
+    let stack: { path: string; depth: number }[] = [{ path: "", depth: 0 }];    let binarySkipped = 0;
 
     while (stack.length > 0) {
       if (Date.now() - started > this.caps.timeBudgetMs) {

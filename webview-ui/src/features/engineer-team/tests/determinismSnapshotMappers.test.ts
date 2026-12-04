@@ -29,7 +29,7 @@ describe("Snapshot diff", () => {
   it("changing a fixture file produces expected added/removed/changed findings", async () => {
     const before = await analyzeRepos([makeInput("node-express-api")], undefined);
     // Change the fixture: add a new file with a new route, remove a route file.
-    const modified = new MemoryFsAdapter("", {
+    const modified = new MemoryFsAdapter({
       ...nodeExpressWithoutRoutes(),
       "src/extra.ts": 'import express from "express";\nconst app = express();\napp.get("/api/v1/extra", (_q, r) => r.json({}));\n',
     });

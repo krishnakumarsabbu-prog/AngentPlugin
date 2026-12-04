@@ -2,9 +2,9 @@
 // client calls, and frontend routes.
 import type { Extractor, RepoContext, FactSinkLike } from "./Extractor";
 import { lineRangeOf } from "./Extractor";
-import { parseAsync, type ParseResult } from "@babel/parser";
+import { parse, type ParseResult } from "@babel/parser";
 import type { RouteFacts, ApiClientCallFacts } from "../core/types";
-import { normalizeApiPath } from "../core/types";
+import { normalizeApiPath, normalizeRouteTemplate } from "../core/types";
 
 const JS_EXTS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "options", "head", "all"];
@@ -29,8 +29,11 @@ export class ApiSurfaceExtractor implements Extractor {
   }
 
   private pushRoute(ctx: RepoContext, out: FactSinkLike, route: RouteFacts): void {
-    const list = route.kind === "client" ? ctx.shared.clientCalls : ctx.shared.serverRoutes;
-    list.push(route);
+    const list: (ApiClientCallFacts & RouteFacts)[] =
+      route.kind === "client"
+        ? (ctx.shared.clientCalls as (ApiClientCallFacts & RouteFacts)[])
+        : (ctx.shared.serverRoutes as (ApiClientCallFacts & RouteFacts)[]);
+    list.push(route as ApiClientCallFacts & RouteFacts);
   }
 
   // Express / Fastify / Koa / NestJS via Babel AST.
@@ -42,7 +45,7 @@ export class ApiSurfaceExtractor implements Extractor {
       let ast: ParseResult | null = null;
       try {
         raw = await ctx.readText(file.path);
-        ast = await parseAsync(raw, { sourceType: "unambiguous", plugins: ["typescript", "jsx"], errorRecovery: true });
+        ast = parse(raw, { sourceType: "unambiguous", plugins: ["typescript", "jsx"], errorRecovery: true });
       } catch {
         continue;
       }
@@ -69,7 +72,7 @@ export class ApiSurfaceExtractor implements Extractor {
                 const lr = lineRangeOf(raw, (node as unknown as { start: number }).start ?? 0, 1);
                 const route: RouteFacts = {
                   method: method === "all" ? undefined : method.toUpperCase(),
-                  pathTemplate: normalizeApiPath(rawPath),
+                  pathTemplate: normalizeRouteTemplate(rawPath),
                   rawPath,
                   framework: "express-style",
                   sourcePath: file.path,
@@ -89,7 +92,7 @@ export class ApiSurfaceExtractor implements Extractor {
               const lr = lineRangeOf(raw, (node as unknown as { start: number }).start ?? 0, 1);
               const route: RouteFacts = {
                 method: calleeName.toUpperCase() === "ALL" ? undefined : calleeName.toUpperCase(),
-                pathTemplate: normalizeApiPath(first.value),
+                pathTemplate: normalizeRouteTemplate(first.value),
                 rawPath: first.value,
                 framework: "nestjs",
                 sourcePath: file.path,
@@ -141,7 +144,7 @@ export class ApiSurfaceExtractor implements Extractor {
         const lr = lineRangeOf(raw, m.index, m[0].length);
         ctx.shared.serverRoutes.push({
           method: verb,
-          pathTemplate: normalizeApiPath(rawPath),
+          pathTemplate: normalizeRouteTemplate(rawPath),
           rawPath,
           framework: "spring",
           sourcePath: file.path,
@@ -170,7 +173,7 @@ export class ApiSurfaceExtractor implements Extractor {
         const lr = lineRangeOf(raw, m.index, m[0].length);
         ctx.shared.serverRoutes.push({
           method: m[1].toUpperCase(),
-          pathTemplate: normalizeApiPath(m[2]),
+          pathTemplate: normalizeRouteTemplate(m[2]),
           rawPath: m[2],
           framework: "fastapi-flask",
           sourcePath: file.path,
@@ -182,7 +185,7 @@ export class ApiSurfaceExtractor implements Extractor {
         const lr = lineRangeOf(raw, m.index, m[0].length);
         ctx.shared.serverRoutes.push({
           method: undefined,
-          pathTemplate: normalizeApiPath(m[1]),
+          pathTemplate: normalizeRouteTemplate(m[1]),
           rawPath: m[1],
           framework: "django",
           sourcePath: file.path,
@@ -263,7 +266,7 @@ export class ApiSurfaceExtractor implements Extractor {
               if (!HTTP_METHODS.includes(method.toLowerCase())) continue;
               ctx.shared.apiSpecs.push({
                 method: method.toUpperCase(),
-                pathTemplate: normalizeApiPath(rawPath),
+                pathTemplate: normalizeRouteTemplate(rawPath),
                 rawPath,
                 framework: "openapi",
                 sourcePath: file.path,

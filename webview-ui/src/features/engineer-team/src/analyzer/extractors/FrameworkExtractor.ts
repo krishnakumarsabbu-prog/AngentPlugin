@@ -60,7 +60,7 @@ export class FrameworkExtractor implements Extractor {
     const depVersions = new Map<string, string>();
     for (const manifest of ctx.shared.manifests) {
       for (const dep of manifest.dependencies) {
-        if (dep.version && !depVersions.has(dep.name)) depVersions.set(dep.name, dep.version);
+        if (!depVersions.has(dep.name)) depVersions.set(dep.name, dep.version ?? "");
       }
     }
 
@@ -68,12 +68,19 @@ export class FrameworkExtractor implements Extractor {
     const seen = new Set<string>();
 
     for (const rule of RULES) {
-      // Manifest-based: high confidence
+      // Manifest-based: high confidence (also match maven-style "group:artifact"
+      // deps against rule names, e.g. "org.springframework.boot:spring-boot-starter-web")
       const versionDep = rule.versionDep ?? rule.deps[0];
-      if (depVersions.has(versionDep)) {
+      const matched = depVersions.has(versionDep)
+        ? versionDep
+        : rule.deps.find((d) => depVersions.has(d)) ??
+          [...depVersions.keys()].find(
+            (dep) => dep.endsWith(":" + (rule.deps[0] ?? "")) || rule.deps.some((d) => dep === d || dep.endsWith(":" + d)),
+          );
+      if (matched) {
         found.push({
           name: rule.name,
-          version: depVersions.get(versionDep)?.replace(/[^0-9.^~*]/g, "") || undefined,
+          version: depVersions.get(matched)?.replace(/[^0-9.^~*]/g, "") || undefined,
           kind: rule.kind,
           confidence: "high",
           evidencePath: ctx.shared.manifests[0]?.path ?? "package.json",

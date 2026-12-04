@@ -1,6 +1,6 @@
 // Maps analyzer output onto the existing engineer-team Finding/RepoSummary shapes.
-import type { AnalysisResult, AnalyzerFinding, RepoFacts } from "../analyzer/core/types";
-import type { Finding, RepoSummary, LanguageShare } from "../../types";
+import type { AnalysisResult, AnalyzerFinding, RepoFacts } from "../core/types";
+import type { Finding, RepoSummary, LanguageShare } from "../../../types";
 
 function categoryFor(f: AnalyzerFinding): Finding["category"] {
   switch (f.category) {

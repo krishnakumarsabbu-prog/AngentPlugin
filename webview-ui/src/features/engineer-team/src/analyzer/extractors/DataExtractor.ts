@@ -33,9 +33,12 @@ export class DataExtractor implements Extractor {
       for (const d of manifest.dependencies) deps.add(d.name.toLowerCase());
     }
 
-    // DB engines from deps
+    // DB engines from deps. Maven-style "group:artifact" deps match on the
+    // artifact suffix (e.g. org.postgresql:postgresql -> PostgreSQL).
+    const depMatches = (depNames: string[]): boolean =>
+      depNames.some((d) => deps.has(d) || [...deps].some((x) => x.endsWith(":" + d)));
     for (const engine of DB_ENGINES) {
-      if (engine.deps.some((d) => deps.has(d))) {
+      if (depMatches(engine.deps)) {
         ctx.shared.dataStores.push({
           kind: engine.kind, name: engine.name, confidence: "high",
           evidencePath: ctx.shared.manifests[0]?.path ?? ".",

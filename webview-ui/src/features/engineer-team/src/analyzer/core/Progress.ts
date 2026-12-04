@@ -98,10 +98,10 @@ export class ProgressTracker {
       })),
       warnings: [...this.warnings],
       finished: this.overallPct >= 100 && !this.finishedFired,
-      cancelled: this.cancelledFired,
+      cancelled: this.cancelled,
     };
     if (event.finished) this.finishedFired = true;
-    if (this.cancelled && !this.cancelledFired) this.cancelledFired = true;
+    if (this.cancelled) this.cancelledFired = true;
     for (const l of this.listeners) l(event);
   }
 

@@ -7,10 +7,8 @@ export class MemoryFsAdapter implements FsAdapter {
   private files = new Map<string, string>();
   private dirs = new Set<string>();
   private symlinks = new Map<string, string>();
-  private root: string;
 
-  constructor(root = "", files: Record<string, string> = {}) {
-    this.root = root;
+  constructor(files: Record<string, string> = {}) {
     this.dirs.add("");
     for (const [path, content] of Object.entries(files)) {
       this.writeFile(path, content);
@@ -20,7 +18,7 @@ export class MemoryFsAdapter implements FsAdapter {
   writeFile(path: string, content: string): void {
     const norm = normalizePath(path);
     this.files.set(norm, content);
-    let dir = joinPath(this.root, norm);
+    let dir = norm;
     while (dir.length > 0) {
       this.dirs.add(dir);
       const idx = dir.lastIndexOf("/");
@@ -35,7 +33,7 @@ export class MemoryFsAdapter implements FsAdapter {
   }
 
   async listDir(path: string): Promise<DirEntry[]> {
-    const norm = joinPath(this.root, path);
+    const norm = path ? normalizePath(path) : "";
     const seen = new Set<string>();
     const entries: DirEntry[] = [];
     for (const filePath of this.files.keys()) {
@@ -89,7 +87,7 @@ export class MemoryFsAdapter implements FsAdapter {
   }
 
   async readText(path: string, maxBytes: number): Promise<string> {
-    const norm = joinPath(this.root, path);
+    const norm = normalizePath(path);
     const content = this.files.get(norm);
     if (content === undefined) {
       if (this.symlinks.has(norm)) throw new Error(`EISDIR or symlink: ${norm}`);
@@ -100,7 +98,7 @@ export class MemoryFsAdapter implements FsAdapter {
   }
 
   async stat(path: string): Promise<FileStat> {
-    const norm = joinPath(this.root, path);
+    const norm = normalizePath(path);
     if (this.files.has(norm)) return { size: this.files.get(norm)!.length, isFile: true, isDirectory: false, isSymbolicLink: false };
     if (this.symlinks.has(norm)) return { size: 0, isFile: false, isDirectory: false, isSymbolicLink: true, symlinkTarget: this.symlinks.get(norm) };
     if (this.dirs.has(norm)) return { size: 0, isFile: false, isDirectory: true, isSymbolicLink: false };

@@ -3,12 +3,20 @@
 import type { DirEntry, FileStat, FsAdapter } from "./FsAdapter";
 import { normalizePath } from "../core/PathGuard";
 
+interface PickerEntry {
+  kind: "file" | "directory";
+  name: string;
+  values(): AsyncIterableIterator<PickerFile | PickerDirHandle>;
+}
+
 interface PickerFile {
+  kind: "file";
+  name: string;
   getFile(): Promise<File>;
 }
 
 interface PickerDirHandle {
-  kind: "file" | "directory";
+  kind: "directory";
   name: string;
   values(): AsyncIterableIterator<PickerFile | PickerDirHandle>;
 }
@@ -28,7 +36,7 @@ export class BrowserFsAdapter implements FsAdapter {
       showDirectoryPicker?: () => Promise<PickerDirHandle>;
     };
     if (anyWindow.showDirectoryPicker) {
-      const handle = await anyWindow.showDirectoryPicker();
+      const handle: PickerDirHandle = await anyWindow.showDirectoryPicker();
       const adapter = new BrowserFsAdapter(handle.name);
       await adapter.walkHandle(handle, "");
       return adapter;
@@ -52,7 +60,7 @@ export class BrowserFsAdapter implements FsAdapter {
     return adapter;
   }
 
-  private async walkHandle(handle: PickerDirHandle, prefix: string): Promise<void> {
+  private async walkHandle(handle: PickerEntry, prefix: string): Promise<void> {
     for await (const entry of handle.values()) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.kind === "directory") {

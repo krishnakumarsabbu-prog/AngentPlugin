@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Ban,
   Check,
   CheckCircle2,
   ClipboardList,
@@ -9,6 +10,7 @@ import {
   Download,
   Eye,
   FileText,
+  FolderOpen,
   FolderTree,
   Info,
   Layers,
@@ -39,6 +41,10 @@ import type {
   RepoSummary,
   TeamPackStep,
 } from "./types";
+import { analyzeRepos } from "./src/analyzer/ParallelRepoAnalyzer";
+import { BrowserFsAdapter } from "./src/analyzer/fs/BrowserFsAdapter";
+import { mapFindings, mapRepos } from "./src/analyzer/mappers/toEngineerTeam";
+import type { AnalysisResult } from "./src/analyzer/core/types";
 
 interface EngineerTeamPageProps {
   onToast?: (message: string, tone?: "success" | "error" | "warning" | "info") => void;
@@ -168,14 +174,22 @@ function StepRail({ step }: { step: TeamPackStep }) {
 
 export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
   const [step, setStep] = useState<TeamPackStep>("repos");
-  const [repos] = useState<RepoSummary[]>([...DEMO_REPOS, EXTRA_REPO]);
+  const [repos, setRepos] = useState<RepoSummary[]>([...DEMO_REPOS, EXTRA_REPO]);
   const [selectedRepoIds, setSelectedRepoIds] = useState<string[]>(DEMO_REPOS.map((r) => r.id));
+  const [useDemoData, setUseDemoData] = useState(true);
+  const [realResult, setRealResult] = useState<AnalysisResult | null>(null);
   const [analysis, setAnalysis] = useState<{
     running: boolean;
     pct: number;
-    phaseIdx: number;
+    phaseLabel: string;
     done: boolean;
-  }>({ running: false, pct: 0, phaseIdx: 0, done: false });
+    cancelled: boolean;
+    perRepo: Record<string, { pct: number; phaseLabel: string }>;
+  }>({ running: false, pct: 0, phaseLabel: "", done: false, cancelled: false, perRepo: {} });
+  const [realWarnings, setRealWarnings] = useState<string[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const [realRepos, setRealRepos] = useState<{ label: string; adapter: BrowserFsAdapter }[]>([]);
   const [findings, setFindings] = useState<Finding[]>(INITIAL_FINDINGS);
   const [showLowConfidence, setShowLowConfidence] = useState(false);
   const [platform, setPlatform] = useState<PlatformId>("copilot");
@@ -193,6 +207,11 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
   const [reportPreviewOpen, setReportPreviewOpen] = useState(false);
 
   const selectedRepos = repos.filter((r) => selectedRepoIds.includes(r.id));
+  const dataSourceBanner = useDemoData
+    ? null
+    : realResult
+      ? `Real analysis of: ${realResult.repos.map((r) => r.label).join(", ")}`
+      : null;
 
   const visibleFindings = useMemo(
     () =>
@@ -252,27 +271,130 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
       return;
     }
     setStep("analyze");
-    setAnalysis({ running: true, pct: 0, phaseIdx: 0, done: false });
+    setAnalysis({ running: true, pct: 0, phaseLabel: "Starting", done: false, cancelled: false, perRepo: {} });
     const totalPhases = PHASE_LABELS.length;
     let pct = 0;
     const timer = setInterval(() => {
       pct += 4 + Math.random() * 5;
       if (pct >= 100) {
         clearInterval(timer);
-        setAnalysis({ running: false, pct: 100, phaseIdx: totalPhases - 1, done: true });
+        setAnalysis({ running: false, pct: 100, phaseLabel: PHASE_LABELS[totalPhases - 1] ?? "Done", done: true, cancelled: false, perRepo: {} });
         onToast?.(
           `Analysis complete — ${findings.length} evidence-backed findings across ${selectedRepoIds.length} repos`,
           "success",
         );
         return;
       }
-      setAnalysis({
+      setAnalysis((prev) => ({
+        ...prev,
         running: true,
         pct,
-        phaseIdx: Math.min(totalPhases - 1, Math.floor((pct / 100) * totalPhases)),
+        phaseLabel: PHASE_LABELS[Math.min(totalPhases - 1, Math.floor((pct / 100) * totalPhases))] ?? "Scanning",
         done: false,
-      });
+      }));
     }, 160);
+  };
+
+  const runRealAnalysis = async () => {
+    if (realRepos.length === 0) {
+      onToast?.("Pick at least one repository folder first.", "warning");
+      return;
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStep("analyze");
+    setUseDemoData(false);
+    setAnalysis({ running: true, pct: 0, phaseLabel: "Starting", done: false, cancelled: false, perRepo: {} });
+    setRealWarnings([]);
+    try {
+      const result = await analyzeRepos(
+        realRepos.map((r, i) => ({
+          repoId: `repo-${i + 1}`,
+          label: r.label,
+          rootPath: `/${r.label}`,
+          fs: r.adapter,
+        })),
+        undefined,
+        {
+          signal: controller.signal,
+          onProgress: (e) => {
+            setAnalysis((prev) => ({
+              ...prev,
+              pct: e.overallPct,
+              phaseLabel: e.repos[0]?.phaseLabel ?? prev.phaseLabel,
+              perRepo: Object.fromEntries(e.repos.map((r) => [r.id, { pct: r.pct, phaseLabel: r.phaseLabel }])),
+            }));
+          },
+        },
+      );
+      if (controller.signal.aborted) {
+        setAnalysis((prev) => ({ ...prev, running: false, cancelled: true }));
+        onToast?.("Analysis cancelled.", "warning");
+        return;
+      }
+      setRealResult(result);
+      setRealWarnings(result.warnings.map((w) => w.message));
+      const mappedRepos = mapRepos(result);
+      setRepos(mappedRepos);
+      setSelectedRepoIds(mappedRepos.map((r) => r.id));
+      setFindings(mapFindings(result));
+      setAnalysis((prev) => ({ ...prev, running: false, pct: 100, done: true }));
+      onToast?.(
+        `Real analysis complete — ${result.findings.length} findings across ${result.repos.length} repos (${result.stats.filesScanned} files).`,
+        "success",
+      );
+    } catch (err) {
+      setAnalysis((prev) => ({ ...prev, running: false }));
+      if (!controller.signal.aborted) {
+        onToast?.(`Analysis failed: ${err instanceof Error ? err.message : String(err)}`, "error");
+      }
+    } finally {
+      abortRef.current = null;
+    }
+  };
+
+  const cancelAnalysis = () => {
+    abortRef.current?.abort();
+  };
+
+  const pickFolder = async () => {
+    try {
+      const adapter = await BrowserFsAdapter.fromDirectoryPicker();
+      setRealRepos((prev) => [...prev, { label: adapter.rootLabel, adapter }]);
+      setUseDemoData(false);
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("not available")) {
+        folderInputRef.current?.click();
+      } else if (!(err instanceof DOMException && err.name === "AbortError")) {
+        onToast?.(`Could not open folder: ${err instanceof Error ? err.message : String(err)}`, "error");
+      }
+    }
+  };
+
+  const onFolderFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const adapter = BrowserFsAdapter.fromInputFileList(files);
+    setRealRepos((prev) => [...prev, { label: adapter.rootLabel, adapter }]);
+    setUseDemoData(false);
+  };
+
+  const exportAnalysisJson = () => {
+    if (!realResult) return;
+    const text = JSON.stringify(realResult, null, 2);
+    void navigator.clipboard?.writeText(text).then(
+      () => onToast?.("Analysis JSON copied to clipboard.", "success"),
+      () => onToast?.("Could not copy — clipboard unavailable.", "warning"),
+    );
+  };
+
+  const applyDemoData = () => {
+    setUseDemoData(true);
+    setRealResult(null);
+    setRealRepos([]);
+    setRealWarnings([]);
+    setRepos([...DEMO_REPOS, EXTRA_REPO]);
+    setSelectedRepoIds(DEMO_REPOS.map((r) => r.id));
+    setFindings(INITIAL_FINDINGS);
   };
 
   const setFindingStatus = (id: string, status: Finding["status"]) => {
@@ -329,120 +451,263 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
 
       {/* ============================ STEP: REPOS ============================ */}
       {step === "repos" && (
-        <div style={cardStyle}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <FolderTree size={16} color="var(--accent)" />
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Repositories in scope</h3>
-              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                {selectedRepoIds.length} of {repos.length} selected
-              </span>
-            </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Data-source banner */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              padding: "10px 14px",
+              borderRadius: "var(--radius)",
+              border: "1px solid " + (dataSourceBanner ? "var(--success)" : "var(--border)"),
+              background: dataSourceBanner ? "#F0FDF4" : "var(--surface-alt)",
+              color: dataSourceBanner ? "#15803D" : "var(--text-secondary)",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {dataSourceBanner ? <CheckCircle2 size={15} /> : <Info size={15} />}
+            <span>
+              {dataSourceBanner
+                ? dataSourceBanner
+                : "Demo data — switch on below to analyze real repositories from disk."}
+            </span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {repos.map((repo) => {
-              const selected = selectedRepoIds.includes(repo.id);
-              return (
-                <button
-                  key={repo.id}
-                  type="button"
-                  onClick={() => toggleRepo(repo.id)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "12px 14px",
-                    borderRadius: "var(--radius)",
-                    border: `1px solid ${selected ? "var(--accent)" : "var(--border)"}`,
-                    background: selected ? "var(--accent-subtle)" : "var(--surface)",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    transition: "border-color 0.15s ease, background 0.15s ease",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: 5,
-                      flexShrink: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      border: selected ? "none" : "1px solid var(--border-hover)",
-                      background: selected ? "var(--accent)" : "transparent",
-                      color: "#fff",
-                    }}
-                  >
-                    {selected && <Check size={12} />}
+
+          {useDemoData ? (
+            <div style={cardStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <FolderTree size={16} color="var(--accent)" />
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Repositories in scope (demo)</h3>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    {selectedRepoIds.length} of {repos.length} selected
                   </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontWeight: 700, fontSize: 13, color: "var(--text-primary)" }}>
-                        {repo.name}
-                      </span>
-                      <span
-                        style={{
-                          ...badgeBase,
-                          background: "var(--surface-hover)",
-                          color: "var(--text-secondary)",
-                        }}
-                      >
-                        {repo.roleHint}
-                      </span>
-                      {repo.isGit && (
-                        <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>git</span>
-                      )}
-                    </div>
-                    <div
+                </div>
+                <button type="button" className="btn secondary" style={{ fontSize: 12 }} onClick={applyDemoData}>
+                  <RefreshCw size={13} /> Reset demo data
+                </button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {repos.map((repo) => {
+                  const selected = selectedRepoIds.includes(repo.id);
+                  return (
+                    <button
+                      key={repo.id}
+                      type="button"
+                      onClick={() => toggleRepo(repo.id)}
                       style={{
-                        fontSize: 12,
-                        color: "var(--text-secondary)",
-                        marginTop: 2,
-                        fontFamily: "var(--font-mono)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "12px 14px",
+                        borderRadius: "var(--radius)",
+                        border: `1px solid ${selected ? "var(--accent)" : "var(--border)"}`,
+                        background: selected ? "var(--accent-subtle)" : "var(--surface)",
+                        cursor: "pointer",
+                        textAlign: "left",
+                        transition: "border-color 0.15s ease, background 0.15s ease",
                       }}
                     >
-                      {repo.path}
-                    </div>
-                    <div style={{ display: "flex", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
-                      {repo.languages.map((l) => (
-                        <span key={l.name} style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                          {l.name} {l.share}%
-                        </span>
-                      ))}
-                      <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{repo.sizeLabel}</span>
-                    </div>
-                  </div>
+                      <span
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: 5,
+                          flexShrink: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          border: selected ? "none" : "1px solid var(--border-hover)",
+                          background: selected ? "var(--accent)" : "transparent",
+                          color: "#fff",
+                        }}
+                      >
+                        {selected && <Check size={12} />}
+                      </span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ fontWeight: 700, fontSize: 13, color: "var(--text-primary)" }}>
+                            {repo.name}
+                          </span>
+                          <span style={{ ...badgeBase, background: "var(--surface-hover)", color: "var(--text-secondary)" }}>
+                            {repo.roleHint}
+                          </span>
+                          {repo.isGit && (
+                            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>git</span>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: "var(--text-secondary)",
+                            marginTop: 2,
+                            fontFamily: "var(--font-mono)",
+                          }}
+                        >
+                          {repo.path}
+                        </div>
+                        <div style={{ display: "flex", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
+                          {repo.languages.map((l) => (
+                            <span key={l.name} style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                              {l.name} {l.share}%
+                            </span>
+                          ))}
+                          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{repo.sizeLabel}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={runAnalysis}
+                  disabled={selectedRepoIds.length === 0}
+                  style={{ display: "flex", alignItems: "center", gap: 6 }}
+                >
+                  <Play size={14} /> Analyze {selectedRepoIds.length} repo{selectedRepoIds.length === 1 ? "" : "s"}
                 </button>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={runAnalysis}
-              disabled={selectedRepoIds.length === 0}
-              style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <Play size={14} /> Analyze {selectedRepoIds.length} repo{selectedRepoIds.length === 1 ? "" : "s"}
-            </button>
-          </div>
+              </div>
+            </div>
+          ) : (
+            <div style={cardStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <FolderOpen size={16} color="var(--accent)" />
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Real repositories</h3>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    {realRepos.length} picked · read-only, in-browser
+                  </span>
+                </div>
+                <button type="button" className="btn secondary" style={{ fontSize: 12 }} onClick={() => setUseDemoData(true)}>
+                  Use demo data
+                </button>
+              </div>
+
+              <input
+                ref={folderInputRef}
+                type="file"
+                // @ts-expect-error non-standard but widely supported
+                webkitdirectory=""
+                directory=""
+                multiple
+                style={{ display: "none" }}
+                onChange={(e) => onFolderFiles(e.target.files)}
+              />
+
+              <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
+                <button type="button" className="btn primary" style={{ fontSize: 12 }} onClick={() => void pickFolder()}>
+                  <FolderOpen size={13} /> Pick repository folder
+                </button>
+              </div>
+
+              {realRepos.length === 0 ? (
+                <div style={{ fontSize: 12, color: "var(--text-secondary)", padding: "16px 0" }}>
+                  No folders picked yet. The analyzer runs entirely in your browser: it never uploads code,
+                  never reads secret files (.env, key material), and reports findings with evidence paths only.
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {realRepos.map((r, i) => (
+                    <div
+                      key={`${r.label}-${i}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        padding: "8px 12px",
+                        borderRadius: "var(--radius)",
+                        border: "1px solid var(--border)",
+                        background: "var(--surface-alt)",
+                      }}
+                    >
+                      <FolderTree size={14} color="var(--accent)" />
+                      <input
+                        value={r.label}
+                        onChange={(e) =>
+                          setRealRepos((prev) => prev.map((p, pi) => (pi === i ? { ...p, label: e.target.value } : p)))
+                        }
+                        style={{
+                          flex: 1,
+                          border: "1px solid var(--border)",
+                          borderRadius: "var(--radius)",
+                          padding: "4px 8px",
+                          fontSize: 12,
+                          fontFamily: "var(--font-mono)",
+                          color: "var(--text-primary)",
+                          background: "var(--surface)",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="collapse-btn"
+                        aria-label={`Remove ${r.label}`}
+                        onClick={() => setRealRepos((prev) => prev.filter((_, pi) => pi !== i))}
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16, flexWrap: "wrap", gap: 8 }}>
+                <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                  Note: host-side disk scanning and Copilot-assisted inference are not wired in this build —
+                  analysis runs in-browser on the folders you pick.
+                </span>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => void runRealAnalysis()}
+                  disabled={realRepos.length === 0}
+                  style={{ display: "flex", alignItems: "center", gap: 6 }}
+                >
+                  <Play size={14} /> Analyze {realRepos.length} repo{realRepos.length === 1 ? "" : "s"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* ============================ STEP: ANALYZE ============================ */}
       {step === "analyze" && (
         <div style={cardStyle}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
             <RefreshCw
               size={16}
               color="var(--accent)"
               style={analysis.running ? spinningStyle : undefined}
             />
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>
-              {analysis.done ? "Analysis complete" : analysis.running ? "Scanning repositories…" : "Ready to scan"}
+              {analysis.cancelled
+                ? "Analysis cancelled"
+                : analysis.done
+                  ? "Analysis complete"
+                  : analysis.running
+                    ? "Scanning repositories…"
+                    : "Ready to scan"}
             </h3>
+            {!useDemoData && dataSourceBanner && (
+              <span style={{ ...badgeBase, background: "#F0FDF4", color: "#15803D" }}>
+                <CheckCircle2 size={12} /> {dataSourceBanner}
+              </span>
+            )}
+            {analysis.running && !useDemoData && (
+              <button
+                type="button"
+                className="btn secondary"
+                style={{ fontSize: 12, marginLeft: "auto" }}
+                onClick={cancelAnalysis}
+              >
+                <Ban size={13} /> Cancel
+              </button>
+            )}
           </div>
 
           <div
@@ -469,44 +734,117 @@ export function EngineerTeamPage({ onToast }: EngineerTeamPageProps) {
             />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-secondary)", marginBottom: 16 }}>
-            <span>{PHASE_LABELS[analysis.phaseIdx]}</span>
+            <span>{analysis.phaseLabel || PHASE_LABELS[0]}</span>
             <span>{Math.round(analysis.pct)}%</span>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {selectedRepos.map((repo) => (
-              <div
-                key={repo.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "8px 12px",
-                  borderRadius: "var(--radius)",
-                  border: "1px solid var(--border)",
-                  background: "var(--surface-alt)",
-                }}
-              >
-                {analysis.done ? (
-                  <CheckCircle2 size={14} color="var(--success)" />
-                ) : (
-                  <RefreshCw size={14} style={spinningStyle} color="var(--accent)" />
-                )}
-                <span style={{ fontWeight: 600, fontSize: 12, color: "var(--text-primary)" }}>{repo.name}</span>
-                <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                  {analysis.done ? `${repo.sizeLabel} scanned` : "scanning…"}
-                </span>
-              </div>
-            ))}
-          </div>
+          {!useDemoData && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+              {Object.entries(analysis.perRepo).map(([repoId, info]) => (
+                <div
+                  key={repoId}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "8px 12px",
+                    borderRadius: "var(--radius)",
+                    border: "1px solid var(--border)",
+                    background: "var(--surface-alt)",
+                  }}
+                >
+                  {info.pct >= 100 ? (
+                    <CheckCircle2 size={14} color="var(--success)" />
+                  ) : (
+                    <RefreshCw size={14} style={spinningStyle} color="var(--accent)" />
+                  )}
+                  <span style={{ fontWeight: 600, fontSize: 12, color: "var(--text-primary)", minWidth: 120 }}>
+                    {repos.find((r) => r.id === repoId)?.name ?? repoId}
+                  </span>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)", flex: 1 }}>{info.phaseLabel}</span>
+                  <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--text-secondary)" }}>
+                    {info.pct}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
-          {analysis.done && (
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
+          {useDemoData && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {selectedRepos.map((repo) => (
+                <div
+                  key={repo.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "8px 12px",
+                    borderRadius: "var(--radius)",
+                    border: "1px solid var(--border)",
+                    background: "var(--surface-alt)",
+                  }}
+                >
+                  {analysis.done ? (
+                    <CheckCircle2 size={14} color="var(--success)" />
+                  ) : (
+                    <RefreshCw size={14} style={spinningStyle} color="var(--accent)" />
+                  )}
+                  <span style={{ fontWeight: 600, fontSize: 12, color: "var(--text-primary)" }}>{repo.name}</span>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                    {analysis.done ? `${repo.sizeLabel} scanned` : "scanning…"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {realWarnings.length > 0 && (
+            <div
+              style={{
+                marginTop: 12,
+                padding: "10px 12px",
+                borderRadius: "var(--radius)",
+                border: "1px solid #FDE68A",
+                background: "#FFFBEB",
+                fontSize: 12,
+                color: "#B45309",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, marginBottom: 6 }}>
+                <AlertTriangle size={13} /> Warnings ({realWarnings.length})
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.6 }}>
+                {realWarnings.slice(0, 20).map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+              {realWarnings.length > 20 && <div style={{ marginTop: 4 }}>…and {realWarnings.length - 20} more.</div>}
+            </div>
+          )}
+
+          {!useDemoData && realResult && (
+            <div style={{ display: "flex", gap: 14, marginTop: 14, flexWrap: "wrap", fontSize: 12, color: "var(--text-secondary)" }}>
+              <span><strong>{realResult.stats.filesScanned}</strong> files scanned</span>
+              <span><strong>{realResult.stats.filesSkipped}</strong> skipped</span>
+              <span><strong>{realResult.findings.length}</strong> findings</span>
+              <span><strong>{realResult.crossRepoLinks.length}</strong> cross-repo links</span>
+              <span>{(realResult.stats.durationMs / 1000).toFixed(1)}s</span>
+            </div>
+          )}
+
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+            {!useDemoData && realResult && (
+              <button type="button" className="btn secondary" onClick={exportAnalysisJson}>
+                <Download size={13} /> Export analysis JSON
+              </button>
+            )}
+            {analysis.done && (
               <button type="button" className="btn primary" onClick={() => setStep("report")}>
                 Review report <ArrowRight size={14} />
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 

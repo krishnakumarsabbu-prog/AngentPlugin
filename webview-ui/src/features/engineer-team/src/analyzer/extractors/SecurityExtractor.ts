@@ -27,7 +27,11 @@ export class SecurityExtractor implements Extractor {
   async run(ctx: RepoContext, out: FactSinkLike): Promise<void> {
     const deps = new Set<string>();
     for (const manifest of ctx.shared.manifests) {
-      for (const d of manifest.dependencies) deps.add(d.name.toLowerCase());
+      for (const d of manifest.dependencies) {
+        deps.add(d.name.toLowerCase());
+        const artifact = d.name.toLowerCase().split(":").pop();
+        if (artifact) deps.add(artifact);
+      }
     }
 
     // Auth libraries
@@ -139,7 +143,7 @@ export class SecurityExtractor implements Extractor {
   private async riskyPatterns(ctx: RepoContext, out: FactSinkLike): Promise<void> {
     const risks: { label: string; re: RegExp; category: "security" | "risk" }[] = [
       { label: "eval() usage", re: /\beval\s*\(/, category: "risk" },
-      { label: "string-built SQL query", re: /(?:query|execute)\s*\(\s*[`'"].*(?:SELECT|INSERT|UPDATE|DELETE)\s.*\+\s*\w+/i, category: "risk" },
+      { label: "string-built SQL query", re: /(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]*"\s*\+/i, category: "risk" },
       { label: "disabled TLS verification", re: /NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*["']?0|rejectUnauthorized\s*:\s*false|verify\s*=\s*False/, category: "risk" },
     ];
     const files = ctx.files.filter((f) => [".ts", ".js", ".py", ".java"].includes(f.ext)).slice(0, 2000);

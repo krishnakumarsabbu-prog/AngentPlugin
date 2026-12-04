@@ -102,13 +102,13 @@ export interface FixtureSet {
 
 export function loadFixtures(): FixtureSet {
   return {
-    "react-vite-frontend": new MemoryFsAdapter("", reactVite()),
-    "spring-boot-orders": new MemoryFsAdapter("", springBootOrders()),
-    "fastapi-pricing": new MemoryFsAdapter("", fastapiPricing()),
-    "node-express-api": new MemoryFsAdapter("", nodeExpressApi()),
-    "shared-contracts": new MemoryFsAdapter("", sharedContracts()),
-    "npm-monorepo": new MemoryFsAdapter("", npmMonorepo()),
-    "hostile-secrets": new MemoryFsAdapter("", hostileSecrets()),
+    "react-vite-frontend": new MemoryFsAdapter(reactVite()),
+    "spring-boot-orders": new MemoryFsAdapter(springBootOrders()),
+    "fastapi-pricing": new MemoryFsAdapter(fastapiPricing()),
+    "node-express-api": new MemoryFsAdapter(nodeExpressApi()),
+    "shared-contracts": new MemoryFsAdapter(sharedContracts()),
+    "npm-monorepo": new MemoryFsAdapter(npmMonorepo()),
+    "hostile-secrets": new MemoryFsAdapter(hostileSecrets()),
   };
 }
 

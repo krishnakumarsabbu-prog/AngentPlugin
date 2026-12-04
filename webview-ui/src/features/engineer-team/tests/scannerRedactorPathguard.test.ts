@@ -30,7 +30,7 @@ describe("PathGuard", () => {
 
 describe("Scanner", () => {
   it("ignores node_modules, dist, and .gitignore rules", async () => {
-    const fs = new MemoryFsAdapter("", {
+    const fs = new MemoryFsAdapter({
       ".gitignore": "secret-dir/\n",
       "src/app.ts": "export {};\n",
       "node_modules/pkg/index.js": "module.exports = 1;\n",
@@ -49,7 +49,7 @@ describe("Scanner", () => {
   });
 
   it("respects the file size cap", async () => {
-    const fs = new MemoryFsAdapter("", {
+    const fs = new MemoryFsAdapter({
       "big.ts": "a".repeat(2000),
       "small.ts": "export {};\n",
     });
@@ -62,14 +62,14 @@ describe("Scanner", () => {
   it("respects the file count cap", async () => {
     const files: Record<string, string> = {};
     for (let i = 0; i < 50; i++) files[`f${i}.ts`] = "export {};\n";
-    const scanner = new Scanner(new MemoryFsAdapter("", files), { caps: { maxFiles: 10 } });
+    const scanner = new Scanner(new MemoryFsAdapter(files), { caps: { maxFiles: 10 } });
     const result = await scanner.scan();
     expect(result.files.length).toBe(10);
     expect(result.truncatedReasons.some((t) => t.includes("cap"))).toBe(true);
   });
 
   it("skips binary and minified files", async () => {
-    const fs = new MemoryFsAdapter("", {
+    const fs = new MemoryFsAdapter({
       "logo.png": "binaryplaceholder",
       "app.min.js": "var a=1;",
       "sourcemap.map": "{}",
@@ -81,7 +81,7 @@ describe("Scanner", () => {
   });
 
   it("never reads secret file contents", async () => {
-    const fs = new MemoryFsAdapter("", { ".env": "KEY=secret\n", "src/app.ts": "export {};\n" });
+    const fs = new MemoryFsAdapter({ ".env": "KEY=secret\n", "src/app.ts": "export {};\n" });
     const scanner = new Scanner(fs);
     const result = await scanner.scan();
     expect(result.files.map((f) => f.path)).toEqual(["src/app.ts"]);
@@ -120,7 +120,7 @@ describe("Redactor", () => {
 
   it("no secret value appears anywhere in the serialized AnalysisResult", async () => {
     const { analyzeRepos } = await import("../src/analyzer/ParallelRepoAnalyzer");
-    const fs = new MemoryFsAdapter("", hostileSecrets());
+    const fs = new MemoryFsAdapter(hostileSecrets());
     const result = await analyzeRepos(
       [{ repoId: "secrets-repo", label: "hostile-secrets", rootPath: "/fixtures/hostile", fs }],
       undefined,

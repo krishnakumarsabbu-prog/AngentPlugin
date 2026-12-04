@@ -252,24 +252,37 @@ export function repoRole(repo: RepoFacts): RepoRole {
   return "unknown";
 }
 
-export function normalizeApiPath(raw: string): string {
+// Normalize path parameters only (keeps /api, /v1 prefixes): used for RepoFacts.
+export function normalizeRouteTemplate(raw: string): string {
   let p = raw.trim().replace(/^https?:\/\/[^/]+/i, "");
   p = p.replace(/:id\b/g, "{}");
   p = p.replace(/\$\{[^}]*\}/g, "{}");
-  p = p.replace(/\{[^}:]*\}/g, "{}"); // {id}, <id> handled below
+  p = p.replace(/\{[^}:]*\}/g, "{}");
   p = p.replace(/<[^:>]*>/g, "{}");
-  p = p.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, "{}"); // :param
-  p = p.replace(/\([^)]*\)/g, ""); // regex groups
-  p = p.split("/").slice(0, 0).concat([]).join("/") + ""; // noop guard
-  // strip common prefixes
-  for (const prefix of ["/api", "/v1", "/v2"]) {
-    if (p.startsWith(prefix + "/")) {
-      p = p.slice(prefix.length);
-      break;
-    }
-  }
-  // collapse consecutive slashes
+  p = p.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, "{}");
+  p = p.replace(/\([^)]*\)/g, "");
   p = p.replace(/\/{2,}/g, "/");
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  return p || "/";
+}
+
+// Full normalization: parameters plus common prefix stripping. Used when
+// matching client calls against server routes and specs.
+export function normalizeApiPath(raw: string): string {
+  let p = normalizeRouteTemplate(raw);
+  // a leading "{}" segment comes from a template-literal base URL: drop it
+  p = p.replace(/^\{\}\//, "/");
+  // strip common prefixes, repeatedly (/api/v1/orders -> /orders)
+  let stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (const prefix of ["/api", "/v1", "/v2"]) {
+      if (p.startsWith(prefix + "/")) {
+        p = p.slice(prefix.length);
+        stripped = true;
+        break;
+      }
+    }
+  }
   return p || "/";
 }

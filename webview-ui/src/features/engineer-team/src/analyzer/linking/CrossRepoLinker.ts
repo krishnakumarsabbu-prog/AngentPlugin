@@ -40,20 +40,22 @@ export class CrossRepoLinker {
     const warnings: Warning[] = [];
     const repoIds = input.repos.map((r) => r.repoId);
 
-    // 1. HTTP: match client calls to server routes and specs.
+    // 1. HTTP: match client calls to server routes and specs. Both sides are
+    // prefix-stripped so /orders (client) matches /api/v1/orders (server).
     const routeIndex: { repoId: string; method?: string; path: string; evidence: AnalyzerEvidence }[] = [];
     for (const repoId of repoIds) {
       for (const r of input.serverRoutes[repoId] ?? []) {
-        routeIndex.push({ repoId, method: r.method, path: r.pathTemplate, evidence: { repoId, path: r.sourcePath, lines: r.lines, extractorId: "api" } });
+        routeIndex.push({ repoId, method: r.method, path: normalizeApiPath(r.pathTemplate), evidence: { repoId, path: r.sourcePath, lines: r.lines, extractorId: "api" } });
       }
       for (const s of input.apiSpecs[repoId] ?? []) {
-        if (s.method) routeIndex.push({ repoId, method: s.method, path: s.pathTemplate, evidence: { repoId, path: s.sourcePath, extractorId: "api" } });
+        if (s.method) routeIndex.push({ repoId, method: s.method, path: normalizeApiPath(s.pathTemplate), evidence: { repoId, path: s.sourcePath, extractorId: "api" } });
       }
     }
 
     for (const repoId of repoIds) {
       for (const call of input.clientCalls[repoId] ?? []) {
-        const matches = routeIndex.filter((r) => r.repoId !== repoId && r.path === call.pathTemplate && (!call.method || !r.method || r.method === call.method));
+        const callPath = normalizeApiPath(call.pathTemplate);
+        const matches = routeIndex.filter((r) => r.repoId !== repoId && r.path === callPath && (!call.method || !r.method || r.method === call.method));
         if (matches.length > 0) {
           const target = matches[0];
           const confidence: AnalyzerConfidence =
@@ -67,8 +69,8 @@ export class CrossRepoLinker {
             confidence,
           ));
         } else if (routeIndex.length > 0) {
-          const prefixMatches = routeIndex.filter((r) => r.repoId !== repoId && (call.pathTemplate.startsWith(r.path) || r.path.startsWith(call.pathTemplate)));
-          if (prefixMatches.length > 0 && call.pathTemplate !== "/" ) {
+          const prefixMatches = routeIndex.filter((r) => r.repoId !== repoId && (callPath.startsWith(r.path) || r.path.startsWith(callPath)));
+          if (prefixMatches.length > 0 && callPath !== "/" ) {
             const target = prefixMatches[0];
             links.push(crossRepoLink(
               repoId, target.repoId, "http",

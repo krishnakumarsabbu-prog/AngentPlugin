@@ -2,8 +2,8 @@
 import { createHash } from "./Hash";
 import type { AnalyzerEvidence, AnalyzerFinding, AnalyzerFindingCategory, AnalyzerConfidence } from "./types";
 
-export function stableFindingId(repoId: string, category: string, key: string): string {
-  return `f-${createHash(`${repoId}::${category}::${key}`).slice(0, 12)}`;
+export function stableFindingId(repoId: string, category: string, key: string, statement: string): string {
+  return `f-${createHash(`${repoId}::${category}::${key}::${statement}`).slice(0, 12)}`;
 }
 
 export class FactSink {
@@ -36,7 +36,7 @@ export class FactSink {
     confidence: AnalyzerConfidence;
   }): void {
     if (params.evidence.length === 0) return; // no evidence, no finding
-    const id = stableFindingId(this.repoId, params.category, params.key);
+    const id = stableFindingId(this.repoId, params.category, params.key, params.statement);
     if (this.findings.some((f) => f.id === id)) return;
     this.findings.push({
       id,

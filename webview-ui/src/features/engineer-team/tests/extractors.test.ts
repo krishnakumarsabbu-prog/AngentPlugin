@@ -32,7 +32,7 @@ describe("ManifestExtractor", () => {
   });
 
   it("does not emit manifest findings without evidence", async () => {
-    const empty = new MemoryFsAdapter("", { "README.md": "# empty" });
+    const empty = new MemoryFsAdapter({ "README.md": "# empty" });
     const result = await analyzeRepos([makeInput("empty", empty)], undefined);
     expect(result.findings.filter((f) => f.category === "tech")).toHaveLength(0);
   });
@@ -217,7 +217,7 @@ describe("SecurityExtractor", () => {
 describe("ConventionDocsExtractor", () => {
   it("reports README presence with headings", async () => {
     const readme = { "README.md": "# Sample\n\n## Install\n\n## Run\n" };
-    const fs = new MemoryFsAdapter("", readme);
+    const fs = new MemoryFsAdapter(readme);
     const result = await analyzeRepos([makeInput("readme-only", fs)], undefined);
     expect(result.repos[0].conventionDocs.some((d) => d.path === "README.md")).toBe(true);
   });

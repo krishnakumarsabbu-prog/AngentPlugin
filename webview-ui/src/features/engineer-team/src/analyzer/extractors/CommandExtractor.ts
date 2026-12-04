@@ -91,22 +91,22 @@ export class CommandExtractor implements Extractor {
   }
 
   private fromNpmScripts(ctx: RepoContext, out: FactSinkLike, path: string, scripts: Record<string, string>): void {
-    const isRoot = !path.includes("/");
-    const prefix = isRoot ? "npm run" : `npm run --workspace ./${path.split("/").slice(0, -1).join("/")}`;
+    const prefix = path.includes("/") ? `workspace ${path.split("/").slice(0, -1).join("/")}` : "";
+    void prefix;
     for (const name of BUILD_SCRIPTS) {
-      if (scripts[name]) this.addCommand(ctx, out, "build", `cmd:build:${path}:${name}`, `${prefix} ${name}`, path);
+      if (scripts[name]) this.addCommand(ctx, out, "build", `cmd:build:${path}:${name}`, scripts[name], path, `npm script "${name}"`);
     }
     for (const name of TEST_SCRIPTS) {
-      if (scripts[name]) this.addCommand(ctx, out, "test", `cmd:test:${path}:${name}`, `${prefix} ${name}`, path);
+      if (scripts[name]) this.addCommand(ctx, out, "test", `cmd:test:${path}:${name}`, scripts[name], path, `npm script "${name}"`);
     }
     for (const name of LINT_SCRIPTS) {
-      if (scripts[name]) this.addCommand(ctx, out, "lint", `cmd:lint:${path}:${name}`, `${prefix} ${name}`, path);
+      if (scripts[name]) this.addCommand(ctx, out, "lint", `cmd:lint:${path}:${name}`, scripts[name], path, `npm script "${name}"`);
     }
     for (const name of RUN_SCRIPTS) {
-      if (scripts[name]) this.addCommand(ctx, out, "run", `cmd:run:${path}:${name}`, `${prefix} ${name}`, path);
+      if (scripts[name]) this.addCommand(ctx, out, "run", `cmd:run:${path}:${name}`, scripts[name], path, `npm script "${name}"`);
     }
     for (const name of DEV_SCRIPTS) {
-      if (scripts[name]) this.addCommand(ctx, out, "dev", `cmd:dev:${path}:${name}`, `${prefix} ${name}`, path);
+      if (scripts[name]) this.addCommand(ctx, out, "dev", `cmd:dev:${path}:${name}`, scripts[name], path, `npm script "${name}"`);
     }
   }
 
