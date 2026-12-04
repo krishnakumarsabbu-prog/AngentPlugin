@@ -26,6 +26,8 @@ export class CommandExtractor implements Extractor {
         this.fromPyprojectScripts(ctx, out, manifest.path, manifest.scripts);
       }
       if (manifest.kind === "maven") {
+        this.recordStructured(ctx, out, "build", "mvn package", manifest.path, "Maven");
+        this.recordStructured(ctx, out, "test", "mvn test", manifest.path, "Maven");
         out.add({
           category: "command",
           key: "cmd:maven-build",
@@ -42,6 +44,7 @@ export class CommandExtractor implements Extractor {
         });
       }
       if (manifest.kind === "gradle") {
+        this.recordStructured(ctx, out, "build", "./gradlew build", manifest.path, "Gradle wrapper");
         out.add({
           category: "command",
           key: "cmd:gradle-build",
@@ -51,6 +54,8 @@ export class CommandExtractor implements Extractor {
         });
       }
       if (manifest.kind === "go") {
+        this.recordStructured(ctx, out, "test", "go test ./...", manifest.path, "Go");
+        this.recordStructured(ctx, out, "build", "go build ./...", manifest.path, "Go");
         out.add({
           category: "command",
           key: "cmd:go-test",
@@ -72,6 +77,23 @@ export class CommandExtractor implements Extractor {
     await this.fromCiSteps(ctx, out);
   }
 
+  private recordStructured(
+    ctx: RepoContext,
+    out: FactSinkLike,
+    kind: CommandFacts["kind"],
+    command: string,
+    evidencePath: string,
+    detail?: string,
+  ): void {
+    const ev = out.evidence(evidencePath, undefined, command);
+    if (!ctx.shared.commands[kind]) {
+      ctx.shared.commands[kind] = { kind, command, detail, evidence: [ev] };
+    }
+    if (!ctx.shared.commands.sources.some((s) => s.path === evidencePath)) {
+      ctx.shared.commands.sources.push(ev);
+    }
+  }
+
   private addCommand(
     ctx: RepoContext,
     out: FactSinkLike,
@@ -81,6 +103,7 @@ export class CommandExtractor implements Extractor {
     evidencePath: string,
     detail?: string,
   ): void {
+    this.recordStructured(ctx, out, kind, command, evidencePath, detail);
     out.add({
       category: "command",
       key,

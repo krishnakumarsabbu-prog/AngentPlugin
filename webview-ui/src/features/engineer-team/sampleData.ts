@@ -2,6 +2,8 @@ import type {
   Finding,
   RepoSummary,
 } from "./types";
+import type { DerivedTeam } from "./architect";
+import type { AnalysisResult } from "./src/analyzer/core/types";
 
 export const DEMO_REPOS: RepoSummary[] = [
   {
@@ -56,6 +58,8 @@ export const EXTRA_REPO: RepoSummary = {
   isGit: true,
 };
 
+// In Auto mode (B1), high- and medium-confidence findings are included automatically;
+// low-confidence findings stay "proposed" (excluded by default).
 export const INITIAL_FINDINGS: Finding[] = [
   {
     id: "f-001",
@@ -65,7 +69,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "package.json", lines: "12-38" }],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-002",
@@ -78,7 +82,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     ],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-003",
@@ -88,7 +92,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "src/services/http.ts", lines: "18-96" }],
     confidence: "high",
     source: "inference",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-004",
@@ -98,7 +102,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "vitest.config.ts", lines: "1-24" }],
     confidence: "medium",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-005",
@@ -108,7 +112,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "package.json", lines: "8-30" }],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-006",
@@ -121,7 +125,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     ],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-007",
@@ -131,7 +135,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "src/middleware/auth.ts", lines: "14-88" }],
     confidence: "medium",
     source: "inference",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-008",
@@ -151,7 +155,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "pyproject.toml", lines: "10-44" }],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-010",
@@ -161,7 +165,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "app/api/webhooks.py", lines: "20-110" }],
     confidence: "medium",
     source: "inference",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-011",
@@ -171,7 +175,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: "pytest.ini", lines: "1-18" }],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-012",
@@ -181,7 +185,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     evidence: [{ path: ".github/workflows/ci.yml", lines: "1-66" }],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-013",
@@ -194,7 +198,7 @@ export const INITIAL_FINDINGS: Finding[] = [
     ],
     confidence: "high",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
   {
     id: "f-014",
@@ -207,9 +211,197 @@ export const INITIAL_FINDINGS: Finding[] = [
     ],
     confidence: "medium",
     source: "extractor",
-    status: "proposed",
+    status: "accepted",
   },
 ];
+
+export const DEMO_ANALYSIS_RESULT: AnalysisResult = {
+  analyzerVersion: "1.0.0",
+  startedAt: "2026-12-04T10:00:00.000Z",
+  finishedAt: "2026-12-04T10:00:02.400Z",
+  repos: [
+    {
+      repoId: "repo-web",
+      label: "storefront-web",
+      rootPath: "~/work/storefront-web",
+      isGit: true,
+      languages: [
+        { name: "TypeScript", files: 290, lines: 18400, share: 78 },
+        { name: "CSS", files: 72, lines: 3300, share: 14 },
+        { name: "JavaScript", files: 50, lines: 1900, share: 8 },
+      ],
+      manifests: [{ kind: "npm", path: "package.json", name: "storefront-web", dependencies: [{ name: "react", version: "^18.2.0", dev: false }, { name: "react-router-dom", version: "^6.20.0", dev: false }], scripts: { build: "vite build", test: "vitest run", lint: "eslint src" }, rawEvidencePath: "package.json" }],
+      frameworks: [{ name: "React", version: "^18.2.0", kind: "framework", confidence: "high", evidencePath: "package.json" }, { name: "Vite", kind: "tooling", confidence: "high", evidencePath: "vite.config.ts" }],
+      entryPoints: [{ kind: "main", path: "src/main.tsx", detail: "React root mount", confidence: "high" }],
+      moduleTree: [{ name: ".", path: "", children: [{ name: "features", path: "src/features", children: [] }, { name: "services", path: "src/services", children: [] }] }],
+      layering: ["features", "hooks", "services", "components"],
+      monorepoPackages: [],
+      serverRoutes: [],
+      clientCalls: [
+        { method: "GET", pathTemplate: "/orders", rawPath: "/v1/orders", sourcePath: "src/services/generated/orders.ts", lines: "10-18", library: "fetch" },
+        { method: "POST", pathTemplate: "/checkout", rawPath: "/v1/checkout", sourcePath: "src/services/generated/orders.ts", lines: "20-29", library: "fetch" },
+      ],
+      apiSpecs: [],
+      frontendRoutes: [{ pathTemplate: "/orders", rawPath: "/orders", framework: "router", sourcePath: "src/App.tsx", lines: "14-20", kind: "frontend" }],
+      dataStores: [],
+      entities: [],
+      tests: { frameworks: ["Vitest"], testFiles: 42, sourceFiles: 180, ratio: 0.23, e2eDirs: [] },
+      ci: [],
+      containers: [],
+      envVarNames: ["VITE_API_URL"],
+      conventionDocs: [{ path: "README.md", headings: ["Storefront Web"] }],
+      secretFileNames: [],
+      namingConventions: { kebab: 4, camel: 30, pascal: 22, sampleSize: 56 },
+      importAliases: [{ alias: "@/*", target: "./src/*" }],
+      externalServices: [],
+      sizeLabel: "412 files",
+    },
+    {
+      repoId: "repo-api",
+      label: "orders-api",
+      rootPath: "~/work/orders-api",
+      isGit: true,
+      languages: [
+        { name: "TypeScript", files: 250, lines: 16200, share: 88 },
+        { name: "SQL", files: 37, lines: 2200, share: 12 },
+      ],
+      manifests: [{ kind: "npm", path: "package.json", name: "orders-api", dependencies: [{ name: "express", version: "^4.18.0", dev: false }, { name: "prisma", version: "^5.0.0", dev: true }], scripts: { build: "tsc", test: "jest", lint: "eslint src" }, rawEvidencePath: "package.json" }],
+      frameworks: [{ name: "Express", version: "^4.18.0", kind: "server", confidence: "high", evidencePath: "package.json" }, { name: "Prisma", kind: "orm", confidence: "high", evidencePath: "prisma/schema.prisma" }],
+      entryPoints: [{ kind: "http", path: "src/main.ts", detail: "HTTP .listen(3000)", confidence: "medium" }],
+      moduleTree: [{ name: ".", path: "", children: [{ name: "routes", path: "src/routes", children: [] }, { name: "services", path: "src/services", children: [] }, { name: "repositories", path: "src/repositories", children: [] }] }],
+      layering: ["routes", "services", "repositories", "middleware"],
+      monorepoPackages: [],
+      serverRoutes: [
+        { method: "GET", pathTemplate: "/v1/orders", rawPath: "/v1/orders", framework: "express-style", sourcePath: "src/routes/orders.ts", lines: "12-26", kind: "server" },
+        { method: "POST", pathTemplate: "/v1/checkout", rawPath: "/v1/checkout", framework: "express-style", sourcePath: "src/routes/orders.ts", lines: "28-44", kind: "server" },
+      ],
+      clientCalls: [],
+      apiSpecs: [],
+      frontendRoutes: [],
+      dataStores: [{ kind: "database", name: "PostgreSQL", confidence: "high", evidencePath: "prisma/schema.prisma" }],
+      entities: [
+        { name: "Order", sourcePath: "prisma/schema.prisma", lines: "10-28", fields: ["id", "customerId", "totalCents", "status"], confidence: "high" },
+        { name: "OrderItem", sourcePath: "prisma/schema.prisma", lines: "30-42", fields: ["id", "orderId", "sku", "qty"], confidence: "high" },
+      ],
+      tests: { frameworks: ["Jest"], testFiles: 35, sourceFiles: 140, ratio: 0.25, e2eDirs: [] },
+      ci: [{ platform: "github-actions", path: ".github/workflows/ci.yml", triggers: ["push", "pull_request"], jobs: ["lint", "test", "build"], runSteps: ["npm test", "npm run build"] }],
+      containers: [{ kind: "dockerfile", path: "Dockerfile", detail: "node:20-alpine", confidence: "high" }],
+      envVarNames: ["DATABASE_URL", "JWT_SECRET"],
+      conventionDocs: [],
+      secretFileNames: [],
+      namingConventions: { kebab: 12, camel: 28, pascal: 4, sampleSize: 44 },
+      importAliases: [],
+      externalServices: [],
+      sizeLabel: "287 files",
+    },
+    {
+      repoId: "repo-billing",
+      label: "billing-svc",
+      rootPath: "~/work/billing-svc",
+      isGit: true,
+      languages: [
+        { name: "Python", files: 150, lines: 9400, share: 92 },
+        { name: "YAML", files: 14, lines: 800, share: 8 },
+      ],
+      manifests: [{ kind: "poetry", path: "pyproject.toml", name: "billing-svc", dependencies: [{ name: "fastapi", dev: false }, { name: "sqlalchemy", dev: false }, { name: "stripe", dev: false }], rawEvidencePath: "pyproject.toml" }],
+      frameworks: [{ name: "FastAPI", kind: "server", confidence: "high", evidencePath: "pyproject.toml" }, { name: "SQLAlchemy", kind: "orm", confidence: "high", evidencePath: "pyproject.toml" }],
+      entryPoints: [{ kind: "http", path: "app/main.py", detail: "FastAPI()", confidence: "medium" }],
+      moduleTree: [{ name: ".", path: "", children: [{ name: "api", path: "app/api", children: [] }, { name: "queue", path: "app/queue", children: [] }] }],
+      layering: ["api", "models", "queue"],
+      monorepoPackages: [],
+      serverRoutes: [{ method: "POST", pathTemplate: "/webhooks/stripe", rawPath: "/webhooks/stripe", framework: "fastapi-flask", sourcePath: "app/api/webhooks.py", lines: "20-45", kind: "server" }],
+      clientCalls: [],
+      apiSpecs: [],
+      frontendRoutes: [],
+      dataStores: [{ kind: "database", name: "PostgreSQL", confidence: "high", evidencePath: "pyproject.toml" }],
+      entities: [{ name: "Invoice", sourcePath: "app/models/invoice.py", lines: "8-26", fields: ["id", "orderId", "amountCents", "paid"], confidence: "high" }],
+      tests: { frameworks: ["Pytest"], testFiles: 22, sourceFiles: 80, ratio: 0.28, e2eDirs: [] },
+      ci: [],
+      containers: [],
+      envVarNames: ["STRIPE_WEBHOOK_SECRET", "DATABASE_URL"],
+      conventionDocs: [],
+      secretFileNames: [],
+      namingConventions: { kebab: 0, camel: 2, pascal: 0, sampleSize: 22 },
+      importAliases: [],
+      externalServices: [{ name: "Stripe", kind: "payments", evidencePath: "pyproject.toml" }],
+      sizeLabel: "164 files",
+    },
+  ],
+  findings: INITIAL_FINDINGS.map((f) => ({
+    id: f.id,
+    repoId: f.repoId,
+    category: f.category,
+    statement: f.statement,
+    evidence: f.evidence.map((e) => ({ repoId: f.repoId, path: e.path, lines: e.lines, extractorId: f.source })),
+    confidence: f.confidence,
+    source: f.source,
+    status: "proposed" as const,
+  })),
+  crossRepoLinks: [
+    {
+      id: "l-web-api",
+      fromRepoId: "repo-web",
+      toRepoId: "repo-api",
+      kind: "http",
+      detail: "storefront-web calls orders-api GET /v1/orders and POST /v1/checkout",
+      evidence: [{ repoId: "repo-web", path: "src/services/generated/orders.ts", lines: "10-29", extractorId: "api" }],
+      confidence: "high",
+    },
+    {
+      id: "l-api-billing",
+      fromRepoId: "repo-api",
+      toRepoId: "repo-billing",
+      kind: "event",
+      detail: "orders-api consumes billing.events from billing-svc",
+      evidence: [{ repoId: "repo-billing", path: "app/queue/publisher.py", lines: "16-70", extractorId: "api" }],
+      confidence: "medium",
+    },
+    {
+      id: "l-billing-stripe",
+      fromRepoId: "repo-billing",
+      toRepoId: "external:stripe",
+      kind: "external",
+      detail: "billing-svc integrates external payments service Stripe",
+      evidence: [{ repoId: "repo-billing", path: "pyproject.toml", extractorId: "api" }],
+      confidence: "high",
+    },
+  ],
+  dependencyGraph: {
+    nodes: [
+      { repoId: "repo-web", role: "~/work/storefront-web" },
+      { repoId: "repo-api", role: "~/work/orders-api" },
+      { repoId: "repo-billing", role: "~/work/billing-svc" },
+    ],
+    edges: [
+      { from: "repo-web", to: "repo-api", kind: "http", evidence: [], confidence: "high" },
+      { from: "repo-api", to: "repo-billing", kind: "event", evidence: [], confidence: "medium" },
+      { from: "repo-billing", to: "external:stripe", kind: "external", evidence: [], confidence: "high" },
+    ],
+  },
+  commands: {
+    "repo-web": {
+      build: { kind: "build", command: "vite build", evidence: [{ repoId: "repo-web", path: "package.json", extractorId: "command" }] },
+      test: { kind: "test", command: "vitest run", evidence: [{ repoId: "repo-web", path: "package.json", extractorId: "command" }] },
+      lint: { kind: "lint", command: "eslint src", evidence: [{ repoId: "repo-web", path: "package.json", extractorId: "command" }] },
+      sources: [],
+    },
+    "repo-api": {
+      build: { kind: "build", command: "tsc", evidence: [{ repoId: "repo-api", path: "package.json", extractorId: "command" }] },
+      test: { kind: "test", command: "jest", evidence: [{ repoId: "repo-api", path: "package.json", extractorId: "command" }] },
+      sources: [],
+    },
+  },
+  warnings: [
+    {
+      severity: "info",
+      code: "uncalled-server-routes",
+      message: "API coverage: 1 server route has no detected client consumer in the selected repos",
+      details: ["app/api/webhooks.py: POST /webhooks/stripe"],
+      hint: "Expected for public/webhook/admin APIs.",
+    },
+  ],
+  stats: { filesScanned: 863, filesSkipped: 14, bytesRead: 240000, durationMs: 1240 },
+};
 
 export const PHASE_LABELS = [
   "Counting candidate files",
@@ -220,38 +412,90 @@ export const PHASE_LABELS = [
   "Cross-repo linking",
 ];
 
-export function buildReportMarkdown(repos: RepoSummary[], findings: Finding[], projectRules: string): string {
+export function buildReportMarkdown(
+  repos: RepoSummary[],
+  findings: Finding[],
+  projectRules: string,
+  team?: DerivedTeam,
+): string {
   const lines: string[] = [];
+  const active = findings.filter((f) => f.status !== "rejected");
+  const crossRepo = active.filter((f) => f.statement.toLowerCase().includes("cross-repo"));
+  const byCat = (cats: Finding["category"][]) => active.filter((f) => cats.includes(f.category));
+
   lines.push("# Project Intelligence Report");
   lines.push("");
   lines.push("_Generated by AgentForge Engineer Team. Review and approve before pack generation._");
   lines.push("");
-  lines.push("## Repositories in scope");
+
+  // 1. Executive Summary & Cross-Repo Map
+  lines.push("## 1. Executive Summary & Cross-Repo Map");
   lines.push("");
+  lines.push(`- Repositories in scope: ${repos.length} (${repos.map((r) => `${r.name} [${r.roleHint}]`).join(", ")})`);
+  lines.push(`- Active findings: ${active.length} (${active.filter((f) => f.status === "accepted" || f.status === "edited").length} accepted/edited)`);
+  if (crossRepo.length > 0) {
+    lines.push("- Cross-repo links:");
+    for (const f of crossRepo) lines.push(`  - ${f.userNote || f.statement}`);
+  } else {
+    lines.push("- Cross-repo links: (none recorded)");
+  }
+  lines.push("");
+
+  // 2. Technology Matrix
+  lines.push("## 2. Technology Matrix");
+  lines.push("");
+  lines.push("| Repository | Role Hint | Path | Languages | Size | Git |");
+  lines.push("| ---------- | --------- | ---- | --------- | ---- | --- |");
   for (const r of repos) {
     const langs = r.languages.map((l) => `${l.name} ${l.share}%`).join(", ");
-    lines.push(`- **${r.name}** (${r.roleHint}) — ${r.path} — ${langs} — ${r.sizeLabel}${r.isGit ? " — git" : ""}`);
+    lines.push(`| ${r.name} | ${r.roleHint} | \`${r.path}\` | ${langs || "-"} | ${r.sizeLabel} | ${r.isGit ? "yes" : "no"} |`);
   }
   lines.push("");
-  lines.push("## Findings");
-  lines.push("");
-  for (const f of findings) {
-    const repo = repos.find((r) => r.id === f.repoId);
-    lines.push(`### ${f.id} · ${f.category} · ${f.confidence} confidence · ${f.status}${repo ? ` · ${repo.name}` : ""}`);
+
+  const renderSection = (title: string, items: Finding[]) => {
+    lines.push(`## ${title}`);
     lines.push("");
-    lines.push(f.statement);
-    if (f.userNote) {
+    if (items.length === 0) {
+      lines.push("_No findings in this section._");
       lines.push("");
-      lines.push(`> User note: ${f.userNote}`);
+      return;
     }
-    lines.push("");
-    lines.push("Evidence:");
-    for (const ev of f.evidence) {
-      lines.push(`- \`${ev.path}:${ev.lines}\``);
+    for (const f of items) {
+      const repo = repos.find((r) => r.id === f.repoId);
+      lines.push(`### ${f.id} · ${f.category} · ${f.confidence} confidence · ${f.status}${repo ? ` · ${repo.name}` : ""}`);
+      lines.push("");
+      lines.push(f.userNote || f.statement);
+      lines.push("");
+      lines.push("Evidence:");
+      for (const ev of f.evidence) lines.push(`- \`${ev.path}:${ev.lines}\``);
+      lines.push("");
+    }
+  };
+
+  // 3. Architecture & Modules
+  renderSection("3. Architecture & Modules", byCat(["tech", "architecture"]));
+  // 4. Patterns & Conventions
+  renderSection("4. Patterns & Conventions", byCat(["pattern", "convention"]));
+  // 5. Security, Testing & DevOps
+  renderSection("5. Security, Testing & DevOps", byCat(["security", "testing", "devops"]));
+  // 6. Risks
+  renderSection("6. Risks", byCat(["risk"]));
+
+  // 7. Proposed Team Blueprint & Project Rules
+  lines.push("## 7. Proposed Team Blueprint & Project Rules");
+  lines.push("");
+  if (team) {
+    if (team.orchestrator) {
+      lines.push(`- **Orchestrator:** ${team.orchestrator.name} (\`${team.orchestrator.id}\`)`);
+    } else {
+      lines.push("- **Orchestrator:** omitted (below roster threshold)");
+    }
+    for (const s of team.specialists.filter((x) => x.enabled)) {
+      lines.push(`- **${s.name}** (\`${s.id}\`) — repos: ${s.repoIds.join(", ")}; tools: ${s.tools.join(", ")}${s.readOnly ? " [read-only]" : ""}`);
     }
     lines.push("");
   }
-  lines.push("## Project rules");
+  lines.push("### Project rules");
   lines.push("");
   for (const rule of projectRules.split("\n").filter((l) => l.trim())) {
     lines.push(`- ${rule.trim()}`);

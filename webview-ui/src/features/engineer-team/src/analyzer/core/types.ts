@@ -35,10 +35,15 @@ export interface AnalyzerFinding {
   status: "proposed";
 }
 
+export type WarningSeverity = "error" | "warning" | "info";
+
 export interface Warning {
   repoId?: string;
   message: string;
-  severity: "info" | "warning";
+  severity: WarningSeverity;
+  code?: string;
+  details?: string[];
+  hint?: string;
 }
 
 export interface LanguageShareFacts {
@@ -163,6 +168,21 @@ export interface ApiClientCallFacts {
   sourcePath: string;
   lines?: string;
   library: string;
+  isExternal?: boolean;
+  externalHost?: string;
+}
+
+export interface ProxyRuleFacts {
+  prefix: string;
+  target: string;
+  sourcePath: string;
+}
+
+export interface ExternalServiceFacts {
+  name: string;
+  kind: "api" | "auth" | "payments" | "storage" | "ai" | "baas";
+  host?: string;
+  evidencePath: string;
 }
 
 export interface RepoFacts {
@@ -191,6 +211,9 @@ export interface RepoFacts {
   secretFileNames: string[]; // names only, never contents
   namingConventions: { kebab: number; camel: number; pascal: number; sampleSize: number };
   importAliases: { alias: string; target: string }[];
+  proxies?: ProxyRuleFacts[];
+  baseUrls?: string[];
+  externalServices?: ExternalServiceFacts[];
   sizeLabel: string;
 }
 
@@ -198,7 +221,7 @@ export interface CrossRepoLink {
   id: string;
   fromRepoId: string;
   toRepoId: string;
-  kind: "http" | "contract" | "event" | "database" | "package";
+  kind: "http" | "contract" | "event" | "database" | "package" | "external";
   detail: string;
   evidence: AnalyzerEvidence[];
   confidence: AnalyzerConfidence;

@@ -52,6 +52,7 @@ export class ProgressTracker {
   addUnits(repoId: string, units: number): void {
     if (this.cancelled) return;
     this.repoUnits[repoId] = Math.min(this.repoWeights[repoId], this.repoUnits[repoId] + units);
+    this.recompute();
     this.emit();
   }
 

@@ -71,6 +71,8 @@ function emptySharedCaches(): SharedCaches {
     parsedJson: new Map(),
     languages: [],
     frameworks: [],
+    entryPoints: [],
+    commands: { sources: [] },
     serverRoutes: [],
     clientCalls: [],
     apiSpecs: [],
@@ -89,6 +91,9 @@ function emptySharedCaches(): SharedCaches {
     layering: [],
     namingConventions: { kebab: 0, camel: 0, pascal: 0, sampleSize: 0 },
     importAliases: [],
+    proxies: [],
+    baseUrls: [],
+    externalServices: [],
   };
 }
 
@@ -147,8 +152,21 @@ export async function analyzeRepos(
       const index = await scanner.scan({ indexContents: true });
       filesScanned += index.files.length;
       filesSkipped += index.ignoredCount;
-      for (const reason of index.truncatedReasons) tracker.addWarning(reason, repo.repoId);
-      index.secretFileNames.forEach((s) => tracker.addWarning(`Secret file detected (contents never read): ${s}`, repo.repoId));
+      for (const reason of index.truncatedReasons) {
+        warnings.push({ repoId: repo.repoId, message: reason, severity: "info", code: "scan-truncated" });
+        tracker.addWarning(reason, repo.repoId);
+      }
+      if (index.secretFileNames.length > 0) {
+        const msg = `Skipped ${index.secretFileNames.length} secret file(s) (contents never read)`;
+        warnings.push({
+          repoId: repo.repoId,
+          message: msg,
+          severity: "info",
+          code: "secret-files-skipped",
+          details: index.secretFileNames,
+        });
+        tracker.addWarning(msg, repo.repoId);
+      }
 
       const shared = emptySharedCaches();
       shared.secretFileNames = index.secretFileNames;
@@ -210,7 +228,7 @@ export async function analyzeRepos(
         languages: shared.languages,
         manifests: shared.manifests,
         frameworks: shared.frameworks as FrameworkFacts[],
-        entryPoints: [],
+        entryPoints: shared.entryPoints,
         moduleTree: [shared.moduleTree],
         layering: shared.layering,
         monorepoPackages: shared.monorepoPackages,
@@ -228,13 +246,21 @@ export async function analyzeRepos(
         secretFileNames: shared.secretFileNames,
         namingConventions: shared.namingConventions,
         importAliases: shared.importAliases,
+        proxies: shared.proxies,
+        baseUrls: shared.baseUrls,
+        externalServices: shared.externalServices,
         sizeLabel: `${index.files.length} files`,
       };
       repos.push(repoFacts);
-      commandsMap[repo.repoId] = { sources: [] };
+      commandsMap[repo.repoId] = shared.commands;
     } catch (err) {
       if (!signal.aborted) {
-        warnings.push({ repoId: repo.repoId, message: `Repo analysis failed: ${err instanceof Error ? err.message : String(err)}`, severity: "warning" });
+        warnings.push({
+          repoId: repo.repoId,
+          message: `Repo analysis failed: ${err instanceof Error ? err.message : String(err)}`,
+          severity: "error",
+          code: "repo-scan-failed",
+        });
         tracker.addWarning(`Repo analysis failed: ${err instanceof Error ? err.message : String(err)}`, repo.repoId);
       }
     }
@@ -257,7 +283,10 @@ export async function analyzeRepos(
     serverRoutes[r.repoId] = r.serverRoutes;
     apiSpecs[r.repoId] = r.apiSpecs;
     envVarNames[r.repoId] = r.envVarNames;
-    composeServices[r.repoId] = [];
+    composeServices[r.repoId] = r.containers
+      .filter((c) => c.kind === "compose")
+      .map((c) => c.detail)
+      .flatMap((d) => d.replace(/^services:\s*/i, "").split(/,\s*/).filter(Boolean));
     dataStores[r.repoId] = r.dataStores;
     manifests[r.repoId] = r.manifests;
   }

@@ -68,7 +68,7 @@ describe("Mappers", () => {
       expect(["high", "medium", "low"]).toContain(f.confidence);
       expect(["tech", "architecture", "pattern", "convention", "security", "testing", "devops", "risk"]).toContain(f.category);
       expect(f.source).toBe("extractor");
-      expect(f.status).toBe("proposed");
+      expect(f.status).toBe(f.confidence === "low" ? "proposed" : "accepted");
     }
     expect(repos.length).toBe(result.repos.length);
     for (const r of repos) {

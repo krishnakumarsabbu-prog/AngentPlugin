@@ -96,6 +96,26 @@ function hostileSecrets(): Record<string, string> {
   };
 }
 
+function reactFastapiSameRepo(): Record<string, string> {
+  return {
+    "package.json": JSON.stringify({
+      name: "coherence-fullstack",
+      scripts: { dev: "vite", build: "vite build", test: "vitest run" },
+      dependencies: { react: "^19.0.0", "react-router-dom": "^6.22.0", axios: "^1.6.0", "@supabase/supabase-js": "^2.40.0" },
+      devDependencies: { vite: "^5.0.0", vitest: "^1.4.0" },
+    }),
+    "vite.config.ts": 'import { defineConfig } from "vite";\nexport default defineConfig({ server: { proxy: { "/api": "http://localhost:8000" } } });\n',
+    ".env.example": "VITE_API_URL=/api/v1\nSUPABASE_URL=https://demo.supabase.co\n",
+    "src/components/shell/Breadcrumbs.tsx": 'export function Breadcrumbs() { const crumbs = [{ path: "/executions", label: "Executions" }, { path: "/pipelines", label: "Pipelines" }]; return crumbs.map(c => c.label).join("/"); }\n',
+    "src/App.tsx": 'import { Routes, Route } from "react-router-dom";\nexport function App() { return <Routes><Route path="/executions" element={<div/>} /><Route path="/pipelines" element={<div/>} /></Routes>; }\n',
+    "src/lib/executionApi.ts": 'import axios from "axios";\nexport const listExecutions = () => axios.get("/executions");\nexport const createExecution = (d: unknown) => axios.post("/executions", d);\nexport const listPipelines = () => axios.get("/pipelines");\nexport const stripeCharge = () => fetch("https://api.stripe.com/v1/charges", { method: "POST" });\n',
+    "pyproject.toml": '[project]\nname = "coherence-backend"\ndependencies = ["fastapi>=0.110", "sqlalchemy>=2.0", "pydantic>=2.0", "pytest"]\n',
+    "backend/main.py": 'from fastapi import FastAPI\nfrom .routers import executions, pipelines\napp = FastAPI()\napp.include_router(executions.router, prefix="/api/v1")\napp.include_router(pipelines.router, prefix="/api/v1")\n',
+    "backend/routers/executions.py": 'from fastapi import APIRouter\nrouter = APIRouter(prefix="/executions")\n@router.get("")\ndef list_executions(): return []\n@router.post("")\ndef create_execution(): return {}\n',
+    "backend/routers/pipelines.py": 'from fastapi import APIRouter\nrouter = APIRouter()\n@router.get("/pipelines")\ndef list_pipelines(): return []\n',
+  };
+}
+
 export interface FixtureSet {
   [name: string]: MemoryFsAdapter;
 }
@@ -109,7 +129,8 @@ export function loadFixtures(): FixtureSet {
     "shared-contracts": new MemoryFsAdapter(sharedContracts()),
     "npm-monorepo": new MemoryFsAdapter(npmMonorepo()),
     "hostile-secrets": new MemoryFsAdapter(hostileSecrets()),
+    "react-fastapi-same-repo": new MemoryFsAdapter(reactFastapiSameRepo()),
   };
 }
 
-export { reactVite, springBootOrders, fastapiPricing, nodeExpressApi, sharedContracts, npmMonorepo, hostileSecrets };
+export { reactVite, springBootOrders, fastapiPricing, nodeExpressApi, sharedContracts, npmMonorepo, hostileSecrets, reactFastapiSameRepo };

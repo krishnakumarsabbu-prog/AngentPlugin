@@ -45,7 +45,9 @@ export class BrowserFsAdapter implements FsAdapter {
   }
 
   static fromInputFileList(fileList: FileList): BrowserFsAdapter {
-    const adapter = new BrowserFsAdapter("picked-folder");
+    const firstRel = (fileList[0] as (File & { webkitRelativePath?: string }) | undefined)?.webkitRelativePath ?? "";
+    const inferredRoot = firstRel.split("/")[0]?.trim() || "picked-folder";
+    const adapter = new BrowserFsAdapter(inferredRoot);
     for (let i = 0; i < fileList.length; i++) {
       const file = fileList[i];
       const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;

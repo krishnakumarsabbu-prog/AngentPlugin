@@ -14,7 +14,11 @@ export type FindingStatus = "proposed" | "accepted" | "edited" | "rejected";
 
 export interface EvidenceRef {
   path: string;
-  lines: string;
+  lines?: string;
+}
+
+export function formatEvidenceRef(ev: EvidenceRef): string {
+  return ev.lines && ev.lines !== "n/a" ? `${ev.path}:${ev.lines}` : ev.path;
 }
 
 export interface Finding {
@@ -63,7 +67,7 @@ export interface PackFile {
   kind: "agent" | "skill" | "context" | "manifest" | "rules";
   content: string;
   sizeLabel: string;
-  status: "create" | "modify" | "identical";
+  status: "create" | "modify" | "identical" | "conflict";
 }
 
 export interface ValidationIssue {
@@ -74,6 +78,10 @@ export interface ValidationIssue {
 
 export type PlatformId = "claude" | "copilot" | "cursor";
 
+export type InstallMode = "workspace-root" | "per-repo" | "user-level";
+
+export type DelegationMode = "agents" | "handoffs" | "rules";
+
 export interface AnalysisPhaseSnapshot {
   repoId: string;
   pct: number;
@@ -81,3 +89,68 @@ export interface AnalysisPhaseSnapshot {
 }
 
 export type TeamPackStep = "repos" | "analyze" | "report" | "pack";
+
+export interface AgentOverride {
+  name?: string;
+  mission?: string;
+  repoIds?: string[];
+  tools?: string[];
+  elevatedToolsConfirmed?: boolean;
+  enabled?: boolean;
+}
+
+export interface TeamPackOverrides {
+  agentOverrides: Record<string, AgentOverride>;
+  forceOrchestrator: "auto" | "force" | "omit";
+  orchestratorThreshold?: number;
+  enableSpecAnalyst: boolean;
+  useCursorRulesFallback: boolean;
+  delegationMode: DelegationMode;
+  handoverBaseDir?: string;
+}
+
+export interface PlatformCapabilities {
+  id: PlatformId;
+  label: string;
+  supportsSubagents: boolean;
+  supportsHandoffs: boolean;
+  supportsSkills: boolean;
+  supportsPathScoping: boolean;
+  lastVerified: string | null;
+  verifiedBy?: string | null;
+  docsUrl: string;
+  notes: string;
+}
+
+export interface ToolMappingResult {
+  mapped: string[];
+  unmapped: string[];
+}
+
+export interface ApprovedReport {
+  reportHash: string;
+  approvedAt: string;
+  repos: RepoSummary[];
+  findings: Finding[];
+  projectRules: string;
+  unresolvedHighSeverityWarnings: string[];
+}
+
+export interface RoutingEvalCase {
+  id: string;
+  request: string;
+  category: string;
+  expectedAgents: string[];
+  mustIncludeGates: string[];
+}
+
+export interface RoutingEvalResult {
+  caseId: string;
+  request: string;
+  expectedAgents: string[];
+  selectedAgents: string[];
+  skippedReasons: Record<string, string>;
+  passed: boolean;
+  mode: "deterministic-sim" | "llm-sim";
+  note: string;
+}

@@ -1,9 +1,9 @@
 {
-  "name": "engineer-team-analyzer",
+  "name": "engineer-team",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Repository analysis layer for the Engineer Team feature: scanners, extractors, cross-repo linking.",
+  "description": "AgentForge Engineer Team Pack: repository analyzer, SDD architecture & intelligence reports, platform adapters, and pack installer.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -15,6 +15,9 @@
     "fast-xml-parser": "^4.3.6",
     "ignore": "^5.3.1",
     "jsonc-parser": "^3.2.1",
+    "mermaid": "^11.4.1",
+    "react-markdown": "^9.0.1",
+    "remark-gfm": "^4.0.0",
     "smol-toml": "^1.2.2",
     "yaml": "^2.4.2"
   },

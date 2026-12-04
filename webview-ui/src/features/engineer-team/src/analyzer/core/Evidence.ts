@@ -22,7 +22,7 @@ export class FactSink {
     return {
       repoId: this.repoId,
       path,
-      lines,
+      lines: lines && lines !== "n/a" ? lines : undefined,
       excerpt: excerpt ? this.redact(excerpt) : undefined,
       extractorId: this.extractorId,
     };
@@ -37,7 +37,14 @@ export class FactSink {
   }): void {
     if (params.evidence.length === 0) return; // no evidence, no finding
     const id = stableFindingId(this.repoId, params.category, params.key, params.statement);
-    if (this.findings.some((f) => f.id === id)) return;
+    const normStmt = params.statement.trim().toLowerCase();
+    if (
+      this.findings.some(
+        (f) => f.id === id || (f.category === params.category && f.statement.trim().toLowerCase() === normStmt),
+      )
+    ) {
+      return;
+    }
     this.findings.push({
       id,
       repoId: this.repoId,

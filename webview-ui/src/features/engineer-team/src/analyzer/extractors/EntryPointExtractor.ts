@@ -28,6 +28,7 @@ export class EntryPointExtractor implements Extractor {
         }
       }
       for (const main of mains) {
+        ctx.shared.entryPoints.push({ kind: "main", path: main, detail: `Package entry point: ${main}`, confidence: "high" });
         out.add({
           category: "architecture",
           key: `entry:pkg-main:${main}`,
@@ -41,6 +42,7 @@ export class EntryPointExtractor implements Extractor {
     // Next.js app/pages dirs
     for (const dir of ["app", "pages", "src/app", "src/pages"]) {
       if (ctx.files.some((f) => f.path.startsWith(dir + "/"))) {
+        ctx.shared.entryPoints.push({ kind: "app-dir", path: `${dir}/`, detail: `Next.js directory ${dir}/`, confidence: "high" });
         out.add({
           category: "architecture",
           key: `entry:next:${dir}`,
@@ -67,6 +69,7 @@ export class EntryPointExtractor implements Extractor {
         const m = raw.indexOf("@SpringBootApplication");
         if (m !== -1) {
           const lr = lineRangeOf(raw, m, 22);
+          ctx.shared.entryPoints.push({ kind: "main", path: file.path, detail: "Spring Boot @SpringBootApplication", confidence: "medium" });
           out.add({
             category: "architecture",
             key: `entry:spring:${file.path}`,
@@ -82,6 +85,7 @@ export class EntryPointExtractor implements Extractor {
         const m = raw.search(/\bFastAPI\s*\(/);
         if (m !== -1) {
           const lr = lineRangeOf(raw, m, 7);
+          ctx.shared.entryPoints.push({ kind: "http", path: file.path, detail: "FastAPI() instance", confidence: "medium" });
           out.add({
             category: "architecture",
             key: `entry:fastapi:${file.path}`,
@@ -107,6 +111,7 @@ export class EntryPointExtractor implements Extractor {
       const listenIdx = raw.search(/\.listen\s*\(/);
       if (listenIdx !== -1 && /express|fastify|app|server/.test(raw.slice(Math.max(0, listenIdx - 200), listenIdx))) {
         const lr = lineRangeOf(raw, listenIdx, 7);
+        ctx.shared.entryPoints.push({ kind: "http", path: file.path, detail: "HTTP .listen()", confidence: "medium" });
         out.add({
           category: "architecture",
           key: `entry:listen:${file.path}`,
@@ -124,6 +129,7 @@ export class EntryPointExtractor implements Extractor {
         const raw = await ctx.readText(dockerfile.path);
         const cmdMatch = raw.match(/^CMD\s+(.+)$/m);
         if (cmdMatch) {
+          ctx.shared.entryPoints.push({ kind: "docker-cmd", path: dockerfile.path, detail: cmdMatch[1].slice(0, 120), confidence: "high" });
           out.add({
             category: "devops",
             key: `entry:docker-cmd:${dockerfile.path}`,

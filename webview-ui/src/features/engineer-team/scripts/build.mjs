@@ -1,13 +1,14 @@
 // Verifies the analyzer bundles for the browser (no node builtins pulled in statically).
 import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 
 await build({
-  entryPoints: [new URL("../src/analyzer/index.ts", import.meta.url).pathname],
+  entryPoints: [fileURLToPath(new URL("../src/analyzer/index.ts", import.meta.url))],
   bundle: true,
   platform: "browser",
   format: "esm",
   write: false,
-  outdir: "/tmp/engineer-team-analyzer-build-check",
+  outdir: "dist-check",
   logLevel: "info",
   external: ["node:fs/promises", "node:path"],
 });

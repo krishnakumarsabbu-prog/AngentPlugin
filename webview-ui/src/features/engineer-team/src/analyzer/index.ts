@@ -18,8 +18,15 @@ export type { Extractor, RepoContext, SharedCaches, FactSinkLike } from "./extra
 export { EXTRACTORS, analyzeRepos, globMatch } from "./ParallelRepoAnalyzer";
 export type { AnalyzeRepoInput, AnalyzerOptions } from "./ParallelRepoAnalyzer";
 export { CrossRepoLinker } from "./linking/CrossRepoLinker";
-export type { InferenceProvider } from "./inference/InferenceProvider";
-export { NoneProvider, ExistingCopilotLlmAdapter } from "./inference/InferenceProvider";
+export type { InferenceProvider, InferenceCompleteOptions, CopilotTransport } from "./inference/InferenceProvider";
+export { NoneProvider, ExistingCopilotLlmAdapter, RecordedResponseProvider } from "./inference/InferenceProvider";
+export { InferenceCache } from "./inference/InferenceCache";
+export { SlotPipeline } from "./inference/SlotPipeline";
+export type { SlotItem, AgentSlotResult } from "./inference/SlotPipeline";
+export { buildSendPreview, buildSlotFillPrompt, buildCriticPrompt, PROMPT_TEMPLATE_VERSION } from "./inference/prompts/v1/SlotPrompts";
+export type { SendPreviewSummary, SlotFillFindingInput } from "./inference/prompts/v1/SlotPrompts";
+export { ExistingAssetsReader } from "./assets/ExistingAssetsReader";
+export type { ExistingAssetTemplate } from "./assets/ExistingAssetsReader";
 export { createSnapshot, diffSnapshots } from "./snapshot/AnalysisSnapshot";
 export type { SnapshotDiff } from "./snapshot/AnalysisSnapshot";
 export { mapFindings, mapRepos, buildAnalysisReportMarkdown } from "./mappers/toEngineerTeam";

@@ -1,4 +1,5 @@
-// Guardrail library (spec 17.3 / 17.4b). Deterministic text; users can add rules but never remove these.
+// Guardrail library (spec 17.3 / 17.4b / 18.4).
+// Deterministic text; users can add rules but never remove these.
 // Enforcement notes are honest: prompt-only rules are labeled "soft", platform-enforced ones "hard".
 
 export interface Guardrail {
@@ -10,7 +11,7 @@ export interface Guardrail {
   roles?: string[]; // role ids this add-on applies to; absent = every agent
 }
 
-export const GUARDRAIL_LIBRARY_VERSION = "guardrails-v1";
+export const GUARDRAIL_LIBRARY_VERSION = "guardrails-v2-sdd";
 
 export const GUARDRAILS: Guardrail[] = [
   {
@@ -19,7 +20,7 @@ export const GUARDRAILS: Guardrail[] = [
     rule:
       "Edit only files inside owned paths. Anything outside: stop, record it in the report, hand off.",
     enforcement: "hard",
-    hardNote: "Path scoping is written into agent frontmatter where the platform supports it.",
+    hardNote: "Path scoping is written into agent frontmatter/rules where the platform supports it.",
   },
   {
     id: "secrets",
@@ -92,18 +93,32 @@ export const GUARDRAILS: Guardrail[] = [
     enforcement: "soft",
   },
   {
+    id: "spec-fidelity",
+    name: "Spec fidelity",
+    rule:
+      "Author and verify 01-spec.md autonomously; implement strictly within approved 01-spec.md requirements. If scope expands beyond 01-spec.md or requirements are ambiguous, pause for a spec amendment or user clarification rather than guessing.",
+    enforcement: "soft",
+  },
+  {
+    id: "test-from-criteria",
+    name: "Test from criteria",
+    rule:
+      "Derive verification tests directly from the Given/When/Then acceptance criteria (AC-xxx) in 01-spec.md and report each criterion's test and result.",
+    enforcement: "soft",
+  },
+  {
     id: "reviewer-independence",
     name: "Reviewer independence",
-    rule: "The reviewer is read-only and cannot fix its own findings.",
+    rule: "The reviewer is read-only, cannot fix its own findings, and fails review if any AC is uncovered or an unrequested change lacks a requirement id.",
     enforcement: "hard",
     hardNote: "Reviewer agents get read-only tool lists where the platform supports them.",
     roles: ["principal-reviewer"],
   },
   {
     id: "orchestrator-limits",
-    name: "Orchestrator limits",
+    name: "Orchestrator autonomy",
     rule:
-      "The orchestrator never edits code, never skips agent selection, never invokes an agent without a brief, caps retries (2) and re-plans (3), and asks the user at approval points.",
+      "The orchestrator never edits code directly. It executes SDD end-to-end autonomously: selects specialists automatically from .engineer-team/team-roster.json without human approval, self-verifies Gate G1 (01-spec.md) and Gate G2 (03-design.md), invokes each specialist with a scoped brief, caps retries (2) and re-plans (3), and asks the user targeted questions ONLY when requirements conflict, cannot be explained from code, or cross an approval boundary.",
     enforcement: "soft",
     roles: ["team-orchestrator"],
   },
@@ -136,15 +151,21 @@ export const GUARDRAILS: Guardrail[] = [
     enforcement: "soft",
     roles: ["qa-automation-engineer"],
   },
+  {
+    id: "spec-analyst-readonly",
+    name: "Spec Analyst add-on",
+    rule: "Author 01-spec.md with measurable Given/When/Then criteria and record open question answers; never edit implementation files.",
+    enforcement: "hard",
+    hardNote: "Spec Analyst gets read-only code tools.",
+    roles: ["spec-analyst"],
+  },
 ];
 
 export const APPROVAL_POINTS: string[] = [
-  "Data deletion or destructive migrations",
-  "Authentication or permission changes",
-  "Breaking API contract changes",
-  "New dependencies",
-  "Infrastructure or CI changes",
-  "Anything touching secrets or production configuration",
+  "Unresolvable ambiguity or conflicting requirements that cannot be deduced from the codebase (ask targeted questions before proceeding)",
+  "Data deletion, force push, git history rewrite, or destructive database migrations",
+  "Authentication/authorization weakening or production secrets exposure",
+  "Breaking external API contract changes when backward-compatibility vs. breaking behavior is unspecified",
 ];
 
 export function guardrailsFor(roleId: string): Guardrail[] {

@@ -17,6 +17,10 @@ import type {
   ContainerFacts,
   MonorepoPackageFacts,
   ModuleTreeNode,
+  EntryPointFacts,
+  RepoCommands,
+  ProxyRuleFacts,
+  ExternalServiceFacts,
 } from "../core/types";
 
 export interface RepoContext {
@@ -45,6 +49,8 @@ export interface SharedCaches {
   parsedJson: Map<string, unknown>;
   languages: { name: string; files: number; lines: number; share: number }[];
   frameworks: { name: string; version?: string; kind: string; confidence: AnalyzerConfidence; evidencePath: string }[];
+  entryPoints: EntryPointFacts[];
+  commands: RepoCommands;
   serverRoutes: RouteFacts[];
   clientCalls: ApiClientCallFacts[];
   apiSpecs: RouteFacts[];
@@ -63,6 +69,9 @@ export interface SharedCaches {
   layering: string[];
   namingConventions: { kebab: number; camel: number; pascal: number; sampleSize: number };
   importAliases: { alias: string; target: string }[];
+  proxies: ProxyRuleFacts[];
+  baseUrls: string[];
+  externalServices: ExternalServiceFacts[];
 }
 
 export interface FactSinkLike {
